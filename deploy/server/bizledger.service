@@ -1,0 +1,38 @@
+[Unit]
+Description=BizLedger ERP public demo (ASP.NET Core)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=bizledger
+Group=bizledger
+WorkingDirectory=/var/www/bizledger/current
+ExecStart=/usr/bin/dotnet /var/www/bizledger/current/BizLedger.Web.dll
+EnvironmentFile=/etc/bizledger/bizledger.env
+# fontconfig / Skia keep a small cache in $HOME
+Environment=HOME=/var/lib/bizledger
+Restart=always
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=30
+SyslogIdentifier=bizledger
+
+# The demo shares the server with production sites: cap its memory and CPU so it can never starve them.
+MemoryMax=1G
+CPUQuota=100%
+TasksMax=200
+
+# Sandboxing: the app can only write to its data folder
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bizledger
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target
