@@ -1,0 +1,183 @@
+@model BizLayer.ViewModel.CompanySetupViewModel
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var financialYearOnly = ViewBag.FinancialYearOnly == true;
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    ViewData["Title"] = financialYearOnly ? "Financial Year" : "Company Info";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h2 mb-1">@(financialYearOnly ? "Financial years" : "Company setup")</h1>
+        <p class="text-muted mb-0">@(financialYearOnly ? "Manage the accounting periods used for voucher numbering and reports." : "Maintain company identity and tax registration.")</p>
+    </div>
+    @if (!financialYearOnly && permissions?.CanUpdate == true)
+    {
+        <a class="btn btn-outline-primary" asp-area="Master" asp-controller="Branding" asp-action="Index">
+            <i class="bi bi-image mr-1" aria-hidden="true"></i>Logo and login background
+        </a>
+    }
+</div>
+
+@if (!financialYearOnly)
+{
+<section class="card mb-4">
+    <div class="card-header"><h2 class="h5 mb-0">Company profile</h2></div>
+    <div class="card-body">
+        <form action="@Url.Action("Update", "Company")" method="post" data-erp-ajax>
+            @Html.AntiForgeryToken()
+            <fieldset disabled="@(permissions?.CanUpdate != true)">
+            <div class="row ">
+                <div class="col-md-4"><label class="form-label" for="CompanyName">Name *</label><input class="form-control" id="CompanyName" name="CompanyName" value="@Model.CompanyName" required /></div>
+                <div class="col-md-4"><label class="form-label" for="MailingName">Mailing Name</label><input class="form-control" id="MailingName" name="MailingName" value="@Model.MailingName" /></div>
+                <div class="col-md-4"><label class="form-label" for="Address">Address</label><textarea class="form-control" id="Address" name="Address" rows="2">@Model.Address</textarea></div>
+                <div class="col-md-3"><label class="form-label" for="Country">Country</label><input class="form-control" id="Country" name="Country" value="@Model.Country" /></div>
+                <div class="col-md-3"><label class="form-label" for="StateName">State</label><input class="form-control" id="StateName" name="StateName" value="@Model.StateName" /></div>
+                <div class="col-md-3"><label class="form-label" for="Pincode">Pincode</label><input class="form-control" id="Pincode" name="Pincode" value="@Model.Pincode" /></div>
+                <div class="col-md-3"><label class="form-label" for="TelephoneNo">Telephone No.</label><input class="form-control" id="TelephoneNo" name="TelephoneNo" value="@Model.TelephoneNo" /></div>
+                <div class="col-md-3"><label class="form-label" for="MobileNumber">Mobile No.</label><input class="form-control" id="MobileNumber" name="MobileNumber" value="@Model.MobileNumber" /></div>
+                <div class="col-md-3"><label class="form-label" for="FaxNo">Fax No.</label><input class="form-control" id="FaxNo" name="FaxNo" value="@Model.FaxNo" /></div>
+                <div class="col-md-3"><label class="form-label" for="Email">E-mail</label><input class="form-control" id="Email" name="Email" type="email" value="@Model.Email" /></div>
+                <div class="col-md-3"><label class="form-label" for="Website">Website</label><input class="form-control" id="Website" name="Website" value="@Model.Website" /></div>
+                <div class="col-md-3"><label class="form-label" for="Pan">PAN/IT No.</label><input class="form-control" id="Pan" name="Pan" maxlength="10" value="@Model.Pan" /></div>
+                <div class="col-md-3"><label class="form-label" for="Gstin">GSTIN/UIN</label><input class="form-control" id="Gstin" name="Gstin" maxlength="15" value="@Model.Gstin" /></div>
+                <div class="col-md-3"><label class="form-label" for="FinancialYearFrom">Financial Year From *</label><input class="form-control" id="FinancialYearFrom" name="FinancialYearFrom" type="date" value="@Model.FinancialYearFrom?.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-3"><label class="form-label" for="BooksBeginningFrom">Books Beginning From *</label><input class="form-control" id="BooksBeginningFrom" name="BooksBeginningFrom" type="date" value="@Model.BooksBeginningFrom?.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-3"><label class="form-label" for="MaintainAccounts">Maintain Accounts</label><select class="form-control" id="MaintainAccounts" name="MaintainAccounts"><option value="true" selected="@Model.MaintainAccounts">Yes</option><option value="false" selected="@(!Model.MaintainAccounts)">No</option></select></div>
+                <div class="col-md-3"><label class="form-label" for="MaintainInventory">Maintain Inventory</label><select class="form-control" id="MaintainInventory" name="MaintainInventory"><option value="true" selected="@Model.MaintainInventory">Yes</option><option value="false" selected="@(!Model.MaintainInventory)">No</option></select></div>
+                <div class="col-md-3"><label class="form-label" for="MaintainGodowns">Maintain Godowns</label><select class="form-control" id="MaintainGodowns" name="MaintainGodowns"><option value="true" selected="@Model.MaintainGodowns">Yes</option><option value="false" selected="@(!Model.MaintainGodowns)">No</option></select></div>
+                <div class="col-md-3"><label class="form-label" for="ShopMode">Shop mode</label><select class="form-control" id="ShopMode" name="ShopMode"><option value="true" selected="@Model.ShopMode">Shop</option><option value="false" selected="@(!Model.ShopMode)">Full Tally-style</option></select></div>
+                <div class="col-md-3"><label class="form-label" for="ShowSimpleMeanings">Simple meanings on screen</label><select class="form-control" id="ShowSimpleMeanings" name="ShowSimpleMeanings"><option value="true" selected="@Model.ShowSimpleMeanings">On</option><option value="false" selected="@(!Model.ShowSimpleMeanings)">Off</option></select></div>
+            </div>
+            <input type="hidden" name="ShortName" value="@Model.ShortName" />
+            <input type="hidden" name="OwnerName" value="@Model.OwnerName" />
+            <input type="hidden" name="BusinessType" value="@Model.BusinessType" />
+            <input type="hidden" name="StateCode" value="@Model.StateCode" />
+            <input type="hidden" name="EstablishDate" value="@(Model.EstablishDate?.ToString("yyyy-MM-dd"))" />
+            <input type="hidden" name="Cin" value="@Model.Cin" />
+            <input type="hidden" name="Fssai" value="@Model.Fssai" />
+            <input type="hidden" name="Signatory" value="@Model.Signatory" />
+            <input type="hidden" name="InvoiceFooter" value="@Model.InvoiceFooter" />
+            @if (permissions?.CanUpdate == true)
+            {
+                <button type="submit" class="btn btn-primary">Save company details</button>
+            }
+            </fieldset>
+        </form>
+    </div>
+</section>
+<section class="card mb-4" aria-labelledby="companyQrTitle">
+    <div class="card-header"><h2 class="h5 mb-0" id="companyQrTitle">Company QR code</h2></div>
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-4 text-center mb-3 mb-md-0">
+                <img src="@(Model.CompanyQrPath ?? "/img/default-logo.png")" alt="Company QR code"
+                     class="img-thumbnail company-qr-preview @(string.IsNullOrWhiteSpace(Model.CompanyQrPath) ? "d-none" : "")"
+                     id="companyQrPreview" />
+                <p class="text-muted mb-0 @(string.IsNullOrWhiteSpace(Model.CompanyQrPath) ? "" : "d-none")"
+                   id="companyQrEmpty">No QR code uploaded</p>
+            </div>
+            <div class="col-md-8">
+                @if (permissions?.CanUpdate == true)
+                {
+                    <form action="@Url.Action("UploadQr", "Company")" method="post"
+                          enctype="multipart/form-data" data-erp-ajax class="mb-3">
+                        @Html.AntiForgeryToken()
+                        <div class="form-group">
+                            <label class="form-label" for="companyQrFile">
+                                @(string.IsNullOrWhiteSpace(Model.CompanyQrPath) ? "Add QR Code" : "Edit QR Code")
+                            </label>
+                            <input class="form-control" type="file" id="companyQrFile" name="companyQrFile"
+                                   accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required />
+                            <span class="invalid-feedback" data-valmsg-for="companyQrFile"></span>
+                            <small class="form-text text-muted">JPG, JPEG, PNG, or WEBP; maximum 2 MB.</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            @(string.IsNullOrWhiteSpace(Model.CompanyQrPath) ? "Add QR Code" : "Edit QR Code")
+                        </button>
+                    </form>
+                    @if (!string.IsNullOrWhiteSpace(Model.CompanyQrPath))
+                    {
+                        <form action="@Url.Action("RemoveQr", "Company")" method="post" data-erp-ajax>
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-danger"
+                                    data-confirm="Remove the current company QR code?">
+                                Remove QR Code
+                            </button>
+                        </form>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</section>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const input = document.getElementById("companyQrFile");
+    const preview = document.getElementById("companyQrPreview");
+    const empty = document.getElementById("companyQrEmpty");
+    if (!input || !preview || !empty) return;
+    let objectUrl;
+    input.addEventListener("change", () => {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        if (!input.files.length) return;
+        objectUrl = URL.createObjectURL(input.files[0]);
+        preview.src = objectUrl;
+        preview.classList.remove("d-none");
+        empty.classList.add("d-none");
+    });
+})();
+</script>
+}
+
+@if (financialYearOnly)
+{
+<section class="card">
+    <div class="card-header"><h2 class="h5 mb-0">Financial years</h2></div>
+    <div class="card-body">
+        @if (permissions?.CanAdd == true)
+        {
+        <form action="@Url.Action("CreateFinancialYear", "Company")" method="post" data-erp-ajax class="row align-items-end mb-4">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3">
+                <label class="form-label" for="Label">Year label</label>
+                <input class="erp-input w-100" id="Label" name="Label" maxlength="10" placeholder="27-28" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="StartDate">Start date</label>
+                <input class="erp-input w-100" type="date" id="StartDate" name="StartDate" required />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="EndDate">End date</label>
+                <input class="erp-input w-100" type="date" id="EndDate" name="EndDate" required />
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary">Add financial year</button>
+            </div>
+        </form>
+        }
+
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr><th>Label</th><th>Start date</th><th>End date</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var year in Model.FinancialYears)
+                {
+                    <tr>
+                        <td>@year.Label</td>
+                        <td>@year.StartDate.ToString("yyyy-MM-dd")</td>
+                        <td>@year.EndDate.ToString("yyyy-MM-dd")</td>
+                        <td>@(year.IsClosed ? "Closed" : "Open")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+}

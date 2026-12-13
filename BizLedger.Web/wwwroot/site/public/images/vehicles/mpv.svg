@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="MPV illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ea"/><stop offset="1" stop-color="#f3e3c7"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d4ed8"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <ellipse cx="320" cy="318" rx="250" ry="16" fill="#000" opacity=".12"/>
+  <path d="M80 288 L80 220 Q84 200 106 196 L190 186 L250 126 Q260 116 276 116 L472 116 Q494 118 506 136 L540 196 Q560 202 562 222 L562 288 Z" fill="url(#b)"/>
+  <path d="M262 134 L320 134 L320 188 L206 188 Z M332 134 L414 134 L414 188 L332 188 Z M426 134 L470 134 Q482 134 490 146 L514 188 L426 188 Z" fill="#cfe6f5" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="80" y="262" width="480" height="8" rx="4" fill="#1f2937" opacity=".25"/>
+  <g><circle cx="175" cy="300" r="34" fill="#1f2937"/><circle cx="175" cy="300" r="15" fill="#cbd5e1"/>
+     <circle cx="470" cy="300" r="34" fill="#1f2937"/><circle cx="470" cy="300" r="15" fill="#cbd5e1"/></g>
+  <rect x="540" y="232" width="22" height="10" rx="4" fill="#fde68a"/><rect x="80" y="236" width="16" height="10" rx="4" fill="#ef4444"/>
+</svg>

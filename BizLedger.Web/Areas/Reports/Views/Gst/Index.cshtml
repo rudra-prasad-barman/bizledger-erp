@@ -1,0 +1,213 @@
+@model BizLedger.Web.Areas.Reports.Models.GstReportPageViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var money = System.Globalization.CultureInfo.GetCultureInfo("en-IN");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">@Model.Title</h1>
+        <p class="text-muted mb-0">Review GST invoices and tax totals for the selected period.</p>
+    </div>
+</div>
+
+<form asp-area="Reports" asp-controller="Gst" asp-action="Index" method="get" class="card mb-4">
+    <div class="card-body">
+        <div class="form-row align-items-end">
+            <div class="form-group col-md-4">
+                <label for="reportType">Report</label>
+                <select id="reportType" name="reportType" class="form-control">
+                    <option value="GSTR1" selected="@(Model.ReportType == "GSTR1")">GSTR-1 Report</option>
+                    <option value="GSTR2" selected="@(Model.ReportType == "GSTR2")">GSTR-2 Purchase GST</option>
+                    <option value="GSTR3B" selected="@(Model.ReportType == "GSTR3B")">GSTR-3B Summary</option>
+                </select>
+            </div>
+            <div class="form-group col-md-3">
+                <label for="from">From</label>
+                <input id="from" name="from" type="date" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="form-group col-md-3">
+                <label for="to">To</label>
+                <input id="to" name="to" type="date" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="form-group col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Run report</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Gstr1 is { } gstr1)
+{
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">B2B sales invoices</h2></div>
+        @if (gstr1.B2BInvoices.Count == 0)
+        {
+            <div class="card-body text-muted">No B2B sales invoices found for this period.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead><tr><th>Voucher No.</th><th>Date</th><th>Customer</th><th>GSTIN</th><th>Place of supply</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in gstr1.B2BInvoices)
+                    {
+                        <tr><td>@row.VoucherNumber</td><td>@row.VoucherDate.ToString("yyyy-MM-dd")</td><td>@row.PartyName</td><td>@(row.Gstin ?? "—")</td><td>@(row.PlaceOfSupply ?? "—")</td><td class="text-right">@row.Taxable.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td><td class="text-right">@row.Total.ToString("N2", money)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">B2C sales invoices</h2></div>
+        @if (gstr1.B2CInvoices.Count == 0)
+        {
+            <div class="card-body text-muted">No B2C sales invoices found for this period.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead><tr><th>Voucher No.</th><th>Date</th><th>Customer</th><th>Place of supply</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in gstr1.B2CInvoices)
+                    {
+                        <tr><td>@row.VoucherNumber</td><td>@row.VoucherDate.ToString("yyyy-MM-dd")</td><td>@row.PartyName</td><td>@(row.PlaceOfSupply ?? "—")</td><td class="text-right">@row.Taxable.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td><td class="text-right">@row.Total.ToString("N2", money)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">HSN summary</h2></div>
+        @if (gstr1.HsnSummary.Count == 0)
+        {
+            <div class="card-body text-muted">No HSN summary found for this period.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead><tr><th>HSN</th><th>Item</th><th>GST nature</th><th>Unit</th><th class="text-right">Quantity</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in gstr1.HsnSummary)
+                    {
+                        <tr><td>@row.HsnCode</td><td>@row.ItemName</td><td>@row.GstNature</td><td>@row.Unit</td><td class="text-right">@row.Quantity.ToString("N2", money)</td><td class="text-right">@row.Taxable.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Supply breakdown</h2></div>
+        @if (gstr1.SupplyBreakdown.Count == 0)
+        {
+            <div class="card-body text-muted">No sales supply totals found for this period.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead><tr><th>GST nature</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in gstr1.SupplyBreakdown)
+                    {
+                        <tr><td>@row.GstNature</td><td class="text-right">@row.TaxableValue.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else if (Model.Gstr2 is { } gstr2)
+{
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Purchase invoices</h2></div>
+        @if (gstr2.Purchases.Count == 0)
+        {
+            <div class="card-body text-muted">No purchase invoices found for this period.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead><tr><th>Voucher No.</th><th>Date</th><th>Vendor</th><th>GSTIN</th><th>Place of supply</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th><th class="text-right">Total</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in gstr2.Purchases)
+                    {
+                        <tr><td>@row.VoucherNumber</td><td>@row.VoucherDate.ToString("yyyy-MM-dd")</td><td>@row.PartyName</td><td>@(row.Gstin ?? "—")</td><td>@(row.PlaceOfSupply ?? "—")</td><td class="text-right">@row.Taxable.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td><td class="text-right">@row.Total.ToString("N2", money)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Purchase supply breakdown</h2></div>
+        @if (gstr2.SupplyBreakdown.Count == 0)
+        {
+            <div class="card-body text-muted">No purchase supply totals found for this period.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped mb-0">
+                    <thead><tr><th>GST nature</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th></tr></thead>
+                    <tbody>
+                    @foreach (var row in gstr2.SupplyBreakdown)
+                    {
+                        <tr><td>@row.GstNature</td><td class="text-right">@row.TaxableValue.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td></tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else if (Model.Gstr3B is { } gstr3b)
+{
+    <section class="row mb-4">
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Outward taxable</div><strong>₹@gstr3b.OutwardTaxable.ToString("N2", money)</strong></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Output tax</div><strong>₹@gstr3b.OutwardTax.ToString("N2", money)</strong><div>CGST ₹@gstr3b.OutwardCgst.ToString("N2", money) · SGST ₹@gstr3b.OutwardSgst.ToString("N2", money) · IGST ₹@gstr3b.OutwardIgst.ToString("N2", money)</div></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted">Net tax payable</div><strong>₹@gstr3b.NetTaxPayable.ToString("N2", money)</strong><div>Input tax credit ₹@gstr3b.InputTaxCredit.ToString("N2", money)</div></div></div></div>
+    </section>
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Input tax credit</h2></div>
+        <div class="card-body">Taxable ₹@gstr3b.InputTaxable.ToString("N2", money) · CGST ₹@gstr3b.InputCgst.ToString("N2", money) · SGST ₹@gstr3b.InputSgst.ToString("N2", money) · IGST ₹@gstr3b.InputIgst.ToString("N2", money)</div>
+    </section>
+    @foreach (var (title, supplies) in new[]
+    {
+        ("Outward supply breakdown", gstr3b.OutwardSupplies),
+        ("Input supply breakdown", gstr3b.InputSupplies)
+    })
+    {
+        <section class="card mb-4">
+            <div class="card-header"><h2 class="h5 mb-0">@title</h2></div>
+            @if (supplies.Count == 0)
+            {
+                <div class="card-body text-muted">No supply totals found for this period.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped mb-0">
+                        <thead><tr><th>GST nature</th><th class="text-right">Taxable</th><th class="text-right">CGST</th><th class="text-right">SGST</th><th class="text-right">IGST</th></tr></thead>
+                        <tbody>
+                        @foreach (var row in supplies)
+                        {
+                            <tr><td>@row.GstNature</td><td class="text-right">@row.TaxableValue.ToString("N2", money)</td><td class="text-right">@row.Cgst.ToString("N2", money)</td><td class="text-right">@row.Sgst.ToString("N2", money)</td><td class="text-right">@row.Igst.ToString("N2", money)</td></tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </section>
+    }
+}

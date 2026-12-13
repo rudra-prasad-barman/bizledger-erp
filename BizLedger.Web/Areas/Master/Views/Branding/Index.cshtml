@@ -1,0 +1,125 @@
+@model BrandingViewModel
+@{
+    ViewData["Title"] = "Branding";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">Branding</h1>
+        <p class="text-muted mb-0">Manage the login page image and branded login background.</p>
+    </div>
+</div>
+<div class="row ">
+    <div class="col-lg-7">
+        <section class="card">
+            <div class="card-header"><h2 class="h5 mb-0">Branding settings</h2></div>
+            <div class="card-body">
+                <form asp-area="Master" asp-controller="Branding" asp-action="Update"
+                      method="post" enctype="multipart/form-data" data-erp-ajax>
+                    @Html.AntiForgeryToken()
+                    <div class="mb-4">
+                        <label class="form-label" for="logoFile">Login page image</label>
+                        <input class="form-control" type="file" id="logoFile" name="logoFile"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="invalid-feedback" data-valmsg-for="logoFile"></div>
+                        <div class="form-text">JPG, JPEG, PNG, or WEBP; maximum 2 MB.</div>
+                        <div class="form-check mt-2">
+                            <input asp-for="ResetLogo" class="form-check-input" data-erp-optional-checkbox="true" />
+                            <label asp-for="ResetLogo" class="form-check-label">Use the default login image</label>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="backgroundFile">Login background</label>
+                        <input class="form-control" type="file" id="backgroundFile" name="backgroundFile"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <div class="invalid-feedback" data-valmsg-for="backgroundFile"></div>
+                        <div class="form-text">JPG, JPEG, PNG, or WEBP; maximum 2 MB.</div>
+                        <div class="form-check mt-2">
+                            <input asp-for="ResetBackground" class="form-check-input" data-erp-optional-checkbox="true" />
+                            <label asp-for="ResetBackground" class="form-check-label">Use the default background</label>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="OverlayOpacity" class="form-label">Background overlay opacity</label>
+                        <div class="d-flex align-items-center">
+                            <input asp-for="OverlayOpacity" type="range" min="0" max="1" step="0.05"
+                                   class="form-control-range mr-3" />
+                            <output id="opacityValue">@Model.OverlayOpacity.ToString("0.00")</output>
+                        </div>
+                        <div class="form-text">0 is transparent; 1 is fully darkened.</div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save branding</button>
+                </form>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="card mb-4">
+            <div class="card-header"><h2 class="h5 mb-0">Logo preview</h2></div>
+            <div class="card-body text-center">
+                <img src="@Model.LogoUrl" alt="Current login page image" class="img-fluid" id="logoPreview"
+                     data-default-src="/img/default-logo.png"
+                     style="max-width:180px;max-height:120px;object-fit:contain" />
+            </div>
+        </section>
+        <section class="card">
+            <div class="card-header"><h2 class="h5 mb-0">Login background preview</h2></div>
+            <div class="card-body">
+                <div class="branding-preview rounded" id="backgroundPreview"
+                     data-default-src="/img/default-login-bg.png"
+                     style="background-image:url('@Model.BackgroundUrl')">
+                    <div class="branding-preview-overlay" style="opacity:@Model.OverlayOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                    </div>
+                    <img src="@Model.LogoUrl" alt="" class="branding-preview-logo" id="loginLogoPreview"
+                         data-default-src="/img/default-logo.png" />
+                    <span class="branding-preview-label">Company login</span>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+@section Scripts {
+<script>
+(() => {
+    const slider = document.getElementById("OverlayOpacity");
+    const output = document.getElementById("opacityValue");
+    slider.addEventListener("input", () => { output.value = Number(slider.value).toFixed(2); });
+    const previewInput = (inputId, target, isBackground) => {
+        const input = document.getElementById(inputId);
+        let objectUrl;
+        input.addEventListener("change", () => {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            if (!input.files.length) return;
+            objectUrl = URL.createObjectURL(input.files[0]);
+            if (isBackground) target.style.backgroundImage = `url("${objectUrl}")`;
+            else {
+                target.src = objectUrl;
+                document.getElementById("loginLogoPreview").src = objectUrl;
+            }
+        });
+    };
+    const logoInput = document.getElementById("logoFile");
+    const backgroundInput = document.getElementById("backgroundFile");
+    const logoPreview = document.getElementById("logoPreview");
+    const loginLogoPreview = document.getElementById("loginLogoPreview");
+    const backgroundPreview = document.getElementById("backgroundPreview");
+    previewInput("logoFile", logoPreview, false);
+    previewInput("backgroundFile", backgroundPreview, true);
+    const bindReset = (checkboxId, input, targets, isBackground) => {
+        const checkbox = document.getElementById(checkboxId);
+        const update = () => {
+            input.disabled = checkbox.checked;
+            if (!checkbox.checked) return;
+            input.value = "";
+            targets.forEach(target => {
+                if (isBackground) target.style.backgroundImage = `url("${target.dataset.defaultSrc}")`;
+                else target.src = target.dataset.defaultSrc;
+            });
+        };
+        checkbox.addEventListener("change", update);
+        update();
+    };
+    bindReset("ResetLogo", logoInput, [logoPreview, loginLogoPreview], false);
+    bindReset("ResetBackground", backgroundInput, [backgroundPreview], true);
+})();
+</script>
+}

@@ -1,0 +1,85 @@
+@model BizLedger.Web.Areas.HRM.Models.HrmSalaryPaymentModel
+@{
+    ViewData["Title"] = "Salary Payment";
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">Salary Payment</h1>
+    <p class="text-muted mb-0">Post payment for generated salary slips.</p>
+</div>
+@if (TempData["StatusMessage"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (branchContext is not null)
+{
+    <form action="/HRM/Salary/Payments" method="get" class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Branch filter</h2>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        <div class="card-body">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+    </form>
+}
+<form action="/HRM/Salary/Payments" method="post" class="card mb-4">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="bCode" value="@branchContext?.BCode" />
+    <div class="card-header"><h2 class="h5 mb-0">Post salary payment</h2></div>
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="form-row">
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="SlipId" class="col-md-4 col-form-label">Salary slip <span class="text-danger">*</span></label>
+                <div class="col-md-8">
+                    <select asp-for="SlipId" class="form-control" required>
+                        <option value="">Select salary slip</option>
+                        @foreach (var slip in Model.UnpaidSlips)
+                        {
+                            <option value="@slip.Id">@slip.EmployeeCode - @slip.EmployeeName (@slip.Month.ToString("yyyy-MM")) - @slip.NetSalary.ToString("N2")</option>
+                        }
+                    </select>
+                    <span asp-validation-for="SlipId" class="text-danger"></span>
+                </div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="PaymentDate" class="col-md-4 col-form-label">Payment date <span class="text-danger">*</span></label>
+                <div class="col-md-8"><input asp-for="PaymentDate" type="date" class="form-control" required /><span asp-validation-for="PaymentDate" class="text-danger"></span></div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="PaymentModeId" class="col-md-4 col-form-label">Payment mode <span class="text-danger">*</span></label>
+                <div class="col-md-8">
+                    <select asp-for="PaymentModeId" class="form-control" required><option value="">Select mode</option>@foreach (var option in Model.PaymentModes) { <option value="@option.Id">@option.Name</option> }</select>
+                    <span asp-validation-for="PaymentModeId" class="text-danger"></span>
+                </div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="BankAccountId" class="col-md-4 col-form-label">Bank account</label>
+                <div class="col-md-8">
+                    <select asp-for="BankAccountId" class="form-control"><option value="">Not applicable</option>@foreach (var option in Model.Banks) { <option value="@option.Id">@option.Name</option> }</select>
+                    <span asp-validation-for="BankAccountId" class="text-danger"></span>
+                </div>
+            </div></div>
+        </div>
+        <p class="text-warning mb-0">Posting creates an accounting voucher and cannot be reversed here.</p>
+    </div>
+    <div class="card-footer text-right">
+        <button type="reset" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Post payment</button>
+    </div>
+</form>
+
+<section class="card">
+    <div class="card-header"><h2 class="h5 mb-0">Recent salary payments</h2></div>
+    <div class="card-body"><div class="table-responsive">
+        <table id="salaryPaymentTable" class="table table-bordered table-striped w-100">
+            <thead class="thead-dark"><tr><th class="text-nowrap">Payment date</th><th class="text-nowrap">Employee code</th><th class="text-nowrap">Employee</th><th class="text-nowrap">Salary month</th><th class="text-nowrap">Amount</th><th class="text-nowrap">Voucher</th></tr></thead>
+            <tbody>@foreach (var row in Model.Payments) { <tr><td>@row.PaymentDate.ToString("yyyy-MM-dd")</td><td>@row.EmployeeCode</td><td>@row.EmployeeName</td><td>@row.Month.ToString("yyyy-MM")</td><td>@row.Amount.ToString("N2")</td><td>@row.VoucherNo</td></tr> }</tbody>
+        </table>
+    </div></div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>erpDataTable("#salaryPaymentTable", { serverSide: false, pageLength: 25, order: [] });</script>
+}

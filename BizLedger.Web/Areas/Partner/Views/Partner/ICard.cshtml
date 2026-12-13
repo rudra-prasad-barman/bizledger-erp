@@ -1,0 +1,26 @@
+@model BizLayer.AppModel.PartnerInfo?
+@{
+    ViewData["Title"] = "Partner ICard";
+    var partners = ViewBag.Partners as IReadOnlyList<BizLayer.AppModel.PartnerInfo> ?? [];
+}
+<style>
+@@media print { .no-print { display:none!important } body { background:#fff } }
+.partner-card { width:340px;border:1px solid #1b3c66;border-radius:10px;padding:18px;margin:20px auto;box-shadow:0 2px 10px #ddd }
+.partner-photo { width:100px;height:120px;object-fit:cover;border:1px solid #ccc }
+</style>
+<div class="no-print d-flex align-items-end mb-3">
+    <div class="mr-2"><label class="form-label">Partner</label><select id="icardPartner" class="form-control"><option value="">Select partner</option>@foreach(var p in partners){<option value="@p.PartnerId" selected="@(Model?.PartnerId==p.PartnerId)">@p.PartnerCode - @p.PartnerName</option>}</select></div>
+    @if (Model is not null) { <button class="btn btn-primary" onclick="window.print()">Print ICard</button> }
+</div>
+@if (Model is not null)
+{
+    <div class="partner-card">
+        <div class="text-center mb-2"><strong>PARTNER IDENTIFICATION CARD</strong></div>
+        <div class="d-flex">
+            @if (!string.IsNullOrWhiteSpace(Model.PhotoPath)) { <img class="partner-photo mr-3" src="@Model.PhotoPath" alt="Partner photo" /> }
+            else { <div class="partner-photo mr-3 d-flex align-items-center justify-content-center text-muted">Photo</div> }
+            <div><div><strong>@Model.PartnerName</strong></div><div>Code: @Model.PartnerCode</div><div>ICard: @Model.ICardNo</div><div>Valid till: @Model.ICardValidTill?.ToString("dd-MMM-yyyy")</div></div>
+        </div>
+    </div>
+}
+<script>document.getElementById("icardPartner")?.addEventListener("change",function(){if(this.value)location="/Partner/Partner/ICard?id="+encodeURIComponent(this.value);});</script>

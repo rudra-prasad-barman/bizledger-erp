@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.5.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\DBLayer\DBLayer.csproj" />
+    <ProjectReference Include="..\..\BizLayer\BizLayer.csproj" />
+    <ProjectReference Include="..\..\BizLedger.Web\BizLedger.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\DBScript\02_functions.sql" Link="02_functions.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\03_procedures.sql" Link="03_procedures.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\08_schema_restructure.sql" Link="08_schema_restructure.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\11_multibranch_existing_db.sql" Link="11_multibranch_existing_db.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\14_step3_item_unit_packs.sql" Link="14_step3_item_unit_packs.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\15_step4_payment_splits.sql" Link="15_step4_payment_splits.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\16_step5_weighted_average_stock.sql" Link="16_step5_weighted_average_stock.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\17_step6_profit_cash_bank_reports.sql" Link="17_step6_profit_cash_bank_reports.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\18_step7_shop_mode_expenses.sql" Link="18_step7_shop_mode_expenses.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\19_step9_simple_meanings.sql" Link="19_step9_simple_meanings.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\20_repair_invalid_menu_routes.sql" Link="20_repair_invalid_menu_routes.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\21_gst_and_quick_entry_pages.sql" Link="21_gst_and_quick_entry_pages.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\22_cash_book_running_balance.sql" Link="22_cash_book_running_balance.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\23_hsn_primary_unit_quantity.sql" Link="23_hsn_primary_unit_quantity.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\24_hsn_net_returns.sql" Link="24_hsn_net_returns.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\DBScript\25_branch_additive_stock_valuation.sql" Link="25_branch_additive_stock_valuation.sql" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

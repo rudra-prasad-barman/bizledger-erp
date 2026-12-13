@@ -1,0 +1,78 @@
+@model BizLayer.AppModel.QuickVoucherOptions
+@{
+    var voucherType = ViewBag.VoucherType as string ?? "PAYMENT";
+    var isExpense = voucherType == "PAYMENT";
+    var title = isExpense ? "Quick Expense Entry" : "Quick Other Income Entry";
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+    var postUrl = isExpense ? "/Accounting/Voucher/QuickExpense/Index" : "/Accounting/Voucher/QuickIncome/Index";
+    ViewData["Title"] = title;
+}
+
+<form action="@postUrl" method="post" data-erp-ajax data-refresh-on-success class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-header"><h1 class="h2 mb-0">@title</h1></div>
+    <div class="card-body">
+        @if (branchContext is not null)
+        {
+            ViewData["BranchSelectorId"] = "quickEntryBranch";
+            ViewData["BranchSelectorName"] = "BCode";
+            ViewData["RequireOneBranch"] = true;
+            @await Html.PartialAsync("_BranchSelector", branchContext)
+            @if (!branchContext.CanSelectBranch)
+            {
+                <input type="hidden" name="BCode" value="@branchContext.BCode" />
+            }
+        }
+        <div class="row">
+            <div class="form-group col-md-4">
+                <label for="quickDate">Date *</label>
+                <input id="quickDate" name="Date" type="date" class="form-control" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="form-group col-md-4">
+                <label for="quickLedger">@(isExpense ? "Expense ledger" : "Income ledger") *</label>
+                <select id="quickLedger" name="LedgerId" class="form-control" required>
+                    <option value="">Select ledger</option>
+                    @foreach (var ledger in Model.Ledgers)
+                    {
+                        <option value="@ledger.Id">@ledger.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-md-4">
+                <label for="quickAmount">Amount *</label>
+                <input id="quickAmount" name="Amount" type="number" class="form-control" min="0.01" step="0.01" required />
+            </div>
+            <div class="form-group col-md-4">
+                <label for="quickPaymentMode">Payment mode *</label>
+                <select id="quickPaymentMode" name="PaymentModeId" class="form-control" required>
+                    <option value="">Select payment mode</option>
+                    @foreach (var mode in Model.PaymentModes)
+                    {
+                        <option value="@mode.Id">@mode.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-md-4">
+                <label for="quickBank">Bank account</label>
+                <select id="quickBank" name="BankAccountId" class="form-control">
+                    <option value="">Not applicable</option>
+                    @foreach (var bank in Model.Banks)
+                    {
+                        <option value="@bank.Id">@bank.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-md-4">
+                <label for="quickReference">Reference</label>
+                <input id="quickReference" name="Reference" class="form-control" maxlength="100" />
+            </div>
+            <div class="form-group col-12">
+                <label for="quickNarration">Narration</label>
+                <textarea id="quickNarration" name="Narration" class="form-control" rows="2" maxlength="1000"></textarea>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer text-right">
+        <button type="submit" class="btn btn-primary">Post @((isExpense ? "expense" : "income"))</button>
+    </div>
+</form>

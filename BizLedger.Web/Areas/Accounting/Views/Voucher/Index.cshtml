@@ -1,0 +1,91 @@
+@{
+    var type = (string)ViewBag.VoucherType;
+    var menuAlias = ViewBag.MenuAlias as string;
+    var title = menuAlias ?? (type switch
+    {
+        "RECEIPT" => "Receipts",
+        "PAYMENT" => "Payments",
+        "JOURNAL" => "Journal",
+        _ => "Contra"
+    });
+    ViewData["Title"] = title;
+    var initialSearch = Context.Request.Query["search"].ToString();
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canDelete = permissions?.CanDelete == true;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@title</h1>
+        @if (permissions?.CanAdd == true)
+        {
+            <a asp-area="Accounting" asp-controller="Voucher" asp-action="Create" asp-route-voucherType="@type" asp-route-menu="@menuAlias" asp-route-bCode="@branchContext?.BCode" class="btn btn-primary">
+                New @type.ToLowerInvariant()
+            </a>
+        }
+    </div>
+    <div class="card-body">
+        @if (branchContext is not null)
+        {
+            @await Html.PartialAsync("_BranchSelector", branchContext)
+        }
+        @if (menuAlias is null)
+        {
+            <div class="btn-group mb-3" role="group" aria-label="Voucher type">
+                @foreach (var item in new[] { ("RECEIPT", "Receipts"), ("PAYMENT", "Payments"), ("JOURNAL", "Journal"), ("CONTRA", "Contra") })
+                {
+                    <a asp-area="Accounting" asp-controller="Voucher" asp-action="Index" asp-route-voucherType="@item.Item1"
+                       class="btn @(type == item.Item1 ? "btn-primary" : "btn-outline-primary")">@item.Item2</a>
+                }
+            </div>
+        }
+        <div class="table-responsive">
+            <table id="voucherTable" class="table table-bordered table-striped align-middle text-nowrap" data-initial-search="@initialSearch">
+                <thead><tr><th>Date</th><th>Particulars</th><th>Voucher Type</th><th>Voucher No.</th><th>Amount (Debit)</th><th>Amount (Credit)</th></tr></thead>
+            </table>
+        </div>
+    </div>
+</section>
+@if (canDelete)
+{
+    <form id="deleteVoucherForm" asp-area="Accounting" asp-controller="Voucher" asp-action="Delete" asp-route-menu="@menuAlias" method="post" data-erp-ajax class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteVoucherId" />
+        <input type="hidden" name="voucherType" value="@type" />
+        <input type="hidden" name="bCode" id="deleteVoucherBCode" value="@branchContext?.BCode" />
+    </form>
+}
+@section Scripts {
+<script>
+const canDeleteVoucher = @canDelete.ToString().ToLowerInvariant();
+const voucherTable = erpDataTable("#voucherTable", {
+    ajax: {
+        url: "@Url.Action("Data", "Voucher", new { area = "Accounting", voucherType = type, menu = menuAlias })",
+        type: "POST",
+        data: function (request) {
+            const branchFilter = document.getElementById("branchFilter");
+            if (branchFilter) request.bCode = branchFilter.value;
+        }
+    },
+    columns: [
+        { data: "date" },
+        { data: "partyName" },
+        { data: null, render: function () { return "@type".toLowerCase().replace(/^./, function (char) { return char.toUpperCase(); }); } },
+        { data: "number" },
+        { data: "total", className: "text-right" },
+        { data: null, className: "text-right", render: function () { return "0.00"; } }
+    ]
+});
+const initialSearch = document.getElementById("voucherTable").dataset.initialSearch;
+if (initialSearch) voucherTable.search(initialSearch).draw();
+document.getElementById("branchFilter")?.addEventListener("change", function () {
+    const deleteBranch = document.getElementById("deleteVoucherBCode");
+    if (deleteBranch) deleteBranch.value = this.value;
+    voucherTable.ajax.reload();
+});
+$(document).on("click", "[data-delete-voucher]", function () {
+    $("#deleteVoucherId").val($(this).attr("data-delete-voucher"));
+    $("#deleteVoucherForm").trigger("submit");
+});
+</script>
+}

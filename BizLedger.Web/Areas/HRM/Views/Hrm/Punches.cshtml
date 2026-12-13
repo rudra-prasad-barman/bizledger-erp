@@ -1,0 +1,73 @@
+@model BizLedger.Web.Areas.HRM.Models.HrmPunchModel
+@{
+    ViewData["Title"] = "In Out Time";
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">In Out Time</h1>
+    <p class="text-muted mb-0">Record employee entry and exit punches.</p>
+</div>
+@if (TempData["StatusMessage"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (branchContext is not null)
+{
+    <form action="/HRM/Attendance/Punches" method="get" class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Branch filter</h2>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        <div class="card-body">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+    </form>
+}
+<form action="/HRM/Attendance/Punches/Save" method="post" class="card mb-4">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="bCode" value="@branchContext?.BCode" />
+    <div class="card-header"><h2 class="h5 mb-0">Attendance punch</h2></div>
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="form-row">
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="EmployeeId" class="col-md-4 col-form-label">Employee <span class="text-danger">*</span></label>
+                <div class="col-md-8"><select asp-for="EmployeeId" class="form-control" required><option value="">Select employee</option>@foreach (var option in Model.Employees) { <option value="@option.Id">@option.Name</option> }</select><span asp-validation-for="EmployeeId" class="text-danger"></span></div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="PunchDate" class="col-md-4 col-form-label">Date <span class="text-danger">*</span></label>
+                <div class="col-md-8"><input asp-for="PunchDate" type="date" class="form-control" required /><span asp-validation-for="PunchDate" class="text-danger"></span></div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="PunchTime" class="col-md-4 col-form-label">Time <span class="text-danger">*</span></label>
+                <div class="col-md-8"><input asp-for="PunchTime" type="time" class="form-control" required /><span asp-validation-for="PunchTime" class="text-danger"></span></div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="PunchType" class="col-md-4 col-form-label">Punch type <span class="text-danger">*</span></label>
+                <div class="col-md-8"><select asp-for="PunchType" class="form-control"><option value="IN">In</option><option value="OUT">Out</option></select><span asp-validation-for="PunchType" class="text-danger"></span></div>
+            </div></div>
+            <div class="col-md-6"><div class="form-group row">
+                <label asp-for="Source" class="col-md-4 col-form-label">Source</label>
+                <div class="col-md-8"><input asp-for="Source" class="form-control" /><span asp-validation-for="Source" class="text-danger"></span></div>
+            </div></div>
+        </div>
+    </div>
+    <div class="card-footer text-right">
+        <button type="reset" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save punch</button>
+    </div>
+</form>
+
+<section class="card">
+    <div class="card-header"><h2 class="h5 mb-0">Recent punches</h2></div>
+    <div class="card-body"><div class="table-responsive">
+        <table id="punchTable" class="table table-bordered table-striped w-100">
+            <thead class="thead-dark"><tr><th class="text-nowrap">Date</th><th class="text-nowrap">Time</th><th class="text-nowrap">Employee code</th><th class="text-nowrap">Employee</th><th class="text-nowrap">Type</th><th class="text-nowrap">Source</th></tr></thead>
+            <tbody>@foreach (var row in Model.Punches) { <tr><td>@row.PunchDate.ToString("yyyy-MM-dd")</td><td>@row.PunchTime.ToString(@"hh\:mm")</td><td>@row.EmployeeCode</td><td>@row.EmployeeName</td><td><span class="badge badge-@(row.PunchType == "IN" ? "success" : "info")">@row.PunchType</span></td><td>@row.Source</td></tr> }</tbody>
+        </table>
+    </div></div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>erpDataTable("#punchTable", { serverSide: false, pageLength: 25, order: [] });</script>
+}

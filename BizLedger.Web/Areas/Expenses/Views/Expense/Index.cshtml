@@ -1,0 +1,70 @@
+@model BizLedger.Web.Areas.Expenses.Models.ExpensePageViewModel
+@{
+    ViewData["Title"] = "Expenses";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div><h1 class="h2 mb-1">Expenses</h1><p class="text-muted mb-0">Record and review shop expenses.</p></div>
+    @if (permissions?.CanAdd == true)
+    {
+        <button type="button" class="btn btn-primary" data-toggle="collapse" data-target="#expenseForm">Add expense</button>
+    }
+</div>
+
+@if (permissions?.CanAdd == true)
+{
+<section class="collapse card shadow-sm border-0 mb-4" id="expenseForm">
+    <div class="card-header bg-white"><h2 class="h6 mb-0">New expense</h2></div>
+    <form asp-area="Expenses" asp-controller="Expense" asp-action="Create" method="post" data-erp-ajax data-refresh-on-success>
+        @Html.AntiForgeryToken()
+        @if (ViewBag.BranchContext is BizLayer.AppModel.BranchContextInfo expenseBranch)
+        {
+            @await Html.PartialAsync("_BranchSelector", expenseBranch)
+        }
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-4 form-group"><label>Date *</label><input class="form-control" name="Date" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required /></div>
+                <div class="col-md-4 form-group"><label>Expense type *</label><select class="form-control" name="ExpenseType" required><option value="">Select type</option>@foreach(var type in Model.Types){<option value="@type.Name">@type.Name</option>}</select></div>
+                <div class="col-md-4 form-group"><label>Amount *</label><input class="form-control text-right" name="Amount" type="number" min="0.01" step="0.01" required /></div>
+                <div class="col-md-4 form-group"><label>Paid from</label><select class="form-control" name="PaymentModeId"><option value="">Unpaid / vendor payable</option>@foreach(var mode in Model.PaymentModes){<option value="@mode.Id">@mode.Name</option>}</select></div>
+                <div class="col-md-4 form-group"><label>Bank account</label><select class="form-control" name="BankAccountId"><option value="">No bank account</option>@foreach(var bank in Model.Banks){<option value="@bank.Id">@bank.Name</option>}</select></div>
+                <div class="col-md-4 form-group"><label>Vendor (optional)</label><select class="form-control" name="VendorId"><option value="">None</option>@foreach(var vendor in Model.Vendors){<option value="@vendor.Id">@vendor.Name</option>}</select></div>
+                <div class="col-12 form-group"><label>Narration</label><textarea class="form-control" name="Narration" rows="2"></textarea></div>
+            </div>
+        </div>
+        <div class="card-footer text-right"><button type="submit" class="btn btn-primary">Post expense</button></div>
+    </form>
+</section>
+}
+
+<form method="get" class="card shadow-sm border-0 mb-3">
+    @if (ViewBag.BranchContext is BizLayer.AppModel.BranchContextInfo filterBranch)
+    {
+        @await Html.PartialAsync("_BranchSelector", filterBranch)
+    }
+    <div class="card-body form-row align-items-end">
+        <div class="col-md-3 form-group"><label>From</label><input class="form-control" name="from" type="date" value="@Model.From.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-md-3 form-group"><label>To</label><input class="form-control" name="to" type="date" value="@Model.To.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-md-3 form-group"><button type="submit" class="btn btn-primary">View</button></div>
+        <div class="col-md-3 form-group text-right"><strong>Total: ₹@Model.Total.ToString("N2")</strong></div>
+    </div>
+</form>
+
+<section class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped mb-0">
+            <thead><tr><th>Date</th><th>Expense type</th><th>Paid from</th><th>Vendor</th><th>Narration</th><th class="text-right">Amount</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach(var row in Model.Rows)
+            {
+                <tr><td>@row.Date.ToString("yyyy-MM-dd")</td><td>@row.ExpenseType</td><td>@(row.PaidFrom ?? "Unpaid")</td><td>@(row.Vendor ?? "—")</td><td>@(row.Narration ?? "—")</td><td class="text-right">@row.Amount.ToString("N2")</td><td>@row.Status</td></tr>
+            }
+            @if(Model.Rows.Count==0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">No expenses found.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

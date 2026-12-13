@@ -1,0 +1,62 @@
+@model IReadOnlyList<BizLayer.AppModel.DistributorInfo>
+@{
+    ViewData["Title"] = "Distributors";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Distributors</h1>
+        @if (permissions?.CanAdd == true)
+        {
+            <a asp-action="Create" class="btn btn-primary">Add Distributor</a>
+        }
+    </div>
+    <div class="card-body">
+        <form method="get" class="row mb-3">
+            <div class="col-12 col-md-4 mb-2">
+                <input class="form-control" name="search" value="@ViewBag.Search" placeholder="Name, code or mobile" />
+            </div>
+            <div class="col-auto mb-2"><button class="btn btn-outline-primary">Search</button></div>
+            <div class="col-auto mb-2"><a class="btn btn-outline-secondary" asp-action="Index">Clear</a></div>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle text-nowrap">
+        <thead>
+            <tr><th>Code</th><th>Name</th><th>Mobile</th><th>ICard No</th><th>Valid Till</th><th>Status</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var distributor in Model)
+        {
+            <tr>
+                <td>@distributor.Code</td>
+                <td>@distributor.Name</td>
+                <td>@distributor.Mobile</td>
+                <td>@distributor.ICardNo</td>
+                <td>@distributor.ICardValidTill?.ToString("dd-MMM-yyyy")</td>
+                <td><span class="badge @(distributor.IsActive ? "badge-success" : "badge-secondary")">@(distributor.IsActive ? "Active" : "Inactive")</span></td>
+                <td class="text-nowrap">
+                    <a href="/Distributor/Party/ICard?id=@distributor.CustomerId" class="btn btn-sm btn-outline-secondary mr-1 mb-1">ICard</a>
+                    @if (permissions?.CanUpdate == true)
+                    {
+                        <a asp-action="Edit" asp-route-id="@distributor.CustomerId" class="btn btn-sm btn-warning mr-1 mb-1">Edit</a>
+                    }
+                    @if (permissions?.CanDelete == true && distributor.IsActive)
+                    {
+                        <form asp-action="Deactivate" method="post" data-erp-ajax class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@distributor.CustomerId" />
+                            <button class="btn btn-sm btn-danger mb-1" data-confirm="Deactivate this distributor?">Deactivate</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/scripts/distributor/distributor.js" asp-append-version="true"></script>
+}

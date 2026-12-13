@@ -1,0 +1,57 @@
+@model AccountsGroupViewModel
+@{
+    ViewData["Title"] = "Group";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+
+<div class="mb-4">
+    <h1 class="h4 mb-1">Group</h1>
+    <p class="text-muted mb-0">Create company-scoped account groups for the chart of accounts.</p>
+</div>
+
+@if (permissions?.CanAdd == true)
+{
+    <section class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white"><h2 class="h6 mb-0">New account group</h2></div>
+        <div class="card-body">
+            <form action="/Admin/AccountsGroup/Save" method="post" data-erp-ajax data-refresh-on-success>
+                @Html.AntiForgeryToken()
+                <div class="row ">
+                    <div class="col-md-6"><label class="form-label" for="Name">Name *</label><input class="form-control" id="Name" name="name" maxlength="100" required /></div>
+                    <div class="col-md-6"><label class="form-label" for="ParentPrimary">Under *</label><select class="form-control" id="ParentPrimary" name="parentPrimary" required><option value="">Select</option>@foreach (var primary in new[] { "Capital Account","Current Assets","Current Liabilities","Direct Expenses","Direct Incomes","Fixed Assets","Indirect Expenses","Indirect Incomes","Investments","Loans (Liability)","Misc. Expenses (ASSET)","Purchase Accounts","Sales Accounts","Suspense A/c","Branch / Divisions" }) { <option value="@primary">@primary</option> }@foreach (var group in Model.ParentGroups) { <option value="@group.Name">@group.Name</option> }</select></div>
+                    <div class="col-md-6"><label class="form-label" for="Nature">Nature of Group</label><input class="form-control" id="Nature" name="nature" value="ASSET" readonly /></div>
+                    <div class="col-md-6 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" id="AffectsGrossProfit" name="affectsGrossProfit" type="checkbox" value="true" /><input type="hidden" name="affectsGrossProfit" value="false" />                    <label class="form-check-label" for="AffectsGrossProfit">Affects Gross Profit</label></div></div>
+                </div>
+                <button class="btn btn-primary mt-3" type="submit">Create account group</button>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Account groups</h2>
+        <span class="badge badge-light">@Model.Items.Count records</span>
+    </div>
+    <div class="card-body p-0 table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Group</th><th>Parent</th><th>Nature</th><th>Gross profit</th><th>Type</th></tr></thead>
+            <tbody>
+            @foreach (var group in Model.Items)
+            {
+                <tr>
+                    <td>@group.Name</td>
+                    <td>@(group.ParentName ?? "—")</td>
+                    <td>@group.Nature</td>
+                    <td>@(group.AffectsGrossProfit ? "Yes" : "No")</td>
+                    <td>@(group.IsSystem ? "System" : "Custom")</td>
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td colspan="5" class="text-center text-muted py-4">No account groups found.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

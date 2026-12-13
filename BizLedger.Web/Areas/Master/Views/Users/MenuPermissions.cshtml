@@ -1,0 +1,58 @@
+@model BizLayer.ViewModel.UserTypeMenuPermissionIndexViewModel
+@{
+    ViewData["Title"] = "Menu Permissions";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h2 mb-1">Menu Permissions</h1>
+        <p class="text-muted mb-0">Choose which active menus and actions are available to each user type.</p>
+    </div>
+</div>
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white">
+        <h2 class="h6 mb-0">User types</h2>
+    </div>
+    <div class="card-body">
+        @if (Model.UserTypes.Count == 0)
+        {
+            <div class="alert alert-info mb-0" role="status">Create a user type before setting menu permissions.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped w-100 mb-0">
+                    <thead class="thead-dark">
+                        <tr>
+                            <th scope="col">User type</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var userType in Model.UserTypes)
+                    {
+                        <tr>
+                            <td>@userType.Name</td>
+                            <td>
+                                <span class="badge @(userType.IsActive ? "badge-success" : "badge-secondary")">
+                                    @(userType.IsActive ? "Active" : "Inactive")
+                                </span>
+                            </td>
+                            <td>
+                                @if (permissions?.CanUpdate == true)
+                                {
+                                    <a class="btn btn-primary btn-sm"
+                                       asp-action="TypePermissions" asp-route-id="@userType.Id">Manage menus</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

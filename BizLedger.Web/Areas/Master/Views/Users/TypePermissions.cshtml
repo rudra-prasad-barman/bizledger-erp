@@ -1,0 +1,117 @@
+@model BizLayer.ViewModel.UserTypeMenuPermissionsViewModel
+@{
+    ViewData["Title"] = "User Type Menu Permissions";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <h1 class="h2 mb-1">Menu Permissions: @Model.UserTypeName</h1>
+        <p class="text-muted mb-0">Only active menus are listed. These rules apply to non-admin users assigned to this type.</p>
+    </div>
+    <a class="btn btn-secondary" asp-action="MenuPermissions">Back</a>
+</div>
+
+<form asp-area="Master" asp-controller="Users" asp-action="TypePermissions"
+      method="post" data-erp-ajax data-refresh-on-success>
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="UserTypeId" value="@Model.UserTypeId" />
+    <input type="hidden" name="UserTypeName" value="@Model.UserTypeName" />
+    <section class="card shadow-sm border-0">
+        <div class="card-header bg-white">
+            <h2 class="h6 mb-0">Menu and action access</h2>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.Permissions.Count == 0)
+            {
+                <div class="alert alert-info m-3 mb-0" role="status">There are no active menu items to configure.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped w-100 mb-0">
+                        <thead class="thead-dark">
+                            <tr>
+                                <th scope="col">Menu</th>
+                                <th scope="col" class="text-center">View</th>
+                                <th scope="col" class="text-center">Add</th>
+                                <th scope="col" class="text-center">Update</th>
+                                <th scope="col" class="text-center">Delete</th>
+                                <th scope="col" class="text-center">Export</th>
+                                <th scope="col" class="text-center">Approve</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @for (var index = 0; index < Model.Permissions.Count; index++)
+                        {
+                            var item = Model.Permissions[index];
+                            <tr>
+                                <td>
+                                    <input type="hidden" name="Permissions[@index].MenuId" value="@item.MenuId" />
+                                    <input type="hidden" name="Permissions[@index].MenuName" value="@item.MenuName" />
+                                    <input type="hidden" name="Permissions[@index].MenuCode" value="@item.MenuCode" />
+                                    @item.MenuName
+                                </td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" aria-label="View @item.MenuName"
+                                           name="Permissions[@index].CanView" value="true"
+                                           checked="@(item.CanView ? "checked" : null)" data-permission-view />
+                                </td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" aria-label="Add @item.MenuName"
+                                           name="Permissions[@index].CanAdd" value="true"
+                                           checked="@(item.CanAdd ? "checked" : null)" data-permission-action />
+                                </td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" aria-label="Update @item.MenuName"
+                                           name="Permissions[@index].CanUpdate" value="true"
+                                           checked="@(item.CanUpdate ? "checked" : null)" data-permission-action />
+                                </td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" aria-label="Delete @item.MenuName"
+                                           name="Permissions[@index].CanDelete" value="true"
+                                           checked="@(item.CanDelete ? "checked" : null)" data-permission-action />
+                                </td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" aria-label="Export @item.MenuName"
+                                           name="Permissions[@index].CanExport" value="true"
+                                           checked="@(item.CanExport ? "checked" : null)" data-permission-action />
+                                </td>
+                                <td class="text-center">
+                                    <input type="checkbox" class="form-check-input" aria-label="Approve @item.MenuName"
+                                           name="Permissions[@index].CanApprove" value="true"
+                                           checked="@(item.CanApprove ? "checked" : null)" data-permission-action />
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        @if (Model.Permissions.Count > 0)
+        {
+            <div class="card-footer bg-white d-flex justify-content-end">
+                <button class="btn btn-primary" type="submit">Save permissions</button>
+            </div>
+        }
+    </section>
+</form>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll("[data-permission-view]").forEach(function (viewPermission) {
+            const row = viewPermission.closest("tr");
+            const actionPermissions = row.querySelectorAll("[data-permission-action]");
+            const updateActions = function () {
+                actionPermissions.forEach(function (permission) {
+                    permission.disabled = !viewPermission.checked;
+                    if (!viewPermission.checked) {
+                        permission.checked = false;
+                    }
+                });
+            };
+            viewPermission.addEventListener("change", updateActions);
+            updateActions();
+        });
+    </script>
+}

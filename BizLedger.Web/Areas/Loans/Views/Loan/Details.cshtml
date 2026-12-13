@@ -1,0 +1,33 @@
+@model BizLayer.AppModel.LoanInfo
+@{
+    ViewData["Title"] = "Loan details";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Loan details</h1>
+        <div>
+            @if (permissions?.CanUpdate == true && !Model.IsDisbursed)
+            {
+                <a class="btn btn-warning mr-2" asp-area="Loans" asp-controller="Loan" asp-action="Create" asp-route-id="@Model.Id">Edit</a>
+            }
+            <a class="btn btn-outline-secondary" asp-area="Loans" asp-controller="Loan" asp-action="Index">Back</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Loan</dt><dd class="col-sm-9">@Model.Name</dd>
+            <dt class="col-sm-3">Type / status</dt><dd class="col-sm-9">@Model.Type / <span class="badge badge-info">@Model.Status</span></dd>
+            <dt class="col-sm-3">Lender / account</dt><dd class="col-sm-9">@Model.Lender / @Model.AccountNo</dd>
+            <dt class="col-sm-3">Vehicle</dt><dd class="col-sm-9">@Model.Vehicle</dd>
+            <dt class="col-sm-3">Principal / outstanding</dt><dd class="col-sm-9">@Model.Principal / @Model.Outstanding</dd>
+            <dt class="col-sm-3">Interest rate</dt><dd class="col-sm-9">@Model.InterestRate%</dd>
+            <dt class="col-sm-3">EMI</dt><dd class="col-sm-9">@Model.Emi</dd>
+            <dt class="col-sm-3">Installments</dt><dd class="col-sm-9">@Model.PaidInstallments / @Model.TotalInstallments</dd>
+            <dt class="col-sm-3">Start / next EMI</dt><dd class="col-sm-9">@Model.StartDate.ToString("d") / @Model.NextEmiDate?.ToString("d")</dd>
+            <dt class="col-sm-3">Liability ledger</dt><dd class="col-sm-9">@Model.PrincipalLedger</dd>
+            <dt class="col-sm-3">Interest ledger</dt><dd class="col-sm-9">@Model.InterestLedger</dd>
+            <dt class="col-sm-3">Disbursed</dt><dd class="col-sm-9">@(Model.IsDisbursed ? "Yes" : "No")</dd>
+        </dl>
+    </div>
+</section>

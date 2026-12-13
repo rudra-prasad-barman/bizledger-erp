@@ -1,0 +1,380 @@
+@model BizLayer.ViewModel.UdharPageViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canSettle = permissions?.CanAdd == true;
+}
+
+<section class="card shadow-sm border-0" id="udharPage"
+         data-bills-url="@Model.BillsUrl"
+         data-party-query-name="@Model.PartyQueryName"
+         data-submit-url="@Model.SubmitUrl"
+         data-settlement-label="@Model.SettlementLabel">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h4 mb-0 mr-3">@Model.Title</h1>
+        <button class="btn btn-sm btn-outline-primary" id="udharRefresh" type="button">Refresh</button>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-3">Select a @Model.PartyLabel.ToLowerInvariant() to view outstanding bills and record a @Model.SettlementLabel.ToLowerInvariant().</p>
+        <div class="alert alert-info" id="udharStatus" role="status" aria-live="polite" hidden></div>
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover mb-0">
+                <thead><tr><th>@Model.PartyLabel</th><th>Balance due</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach (var party in Model.Parties)
+                {
+                    <tr>
+                        <td>@party.PartyName</td>
+                        <td>@party.BalanceDue.ToString("N2")</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-primary" type="button"
+                                    data-udhar-party
+                                    data-party-id="@party.PartyId"
+                                    data-party-name="@party.PartyName">View bills</button>
+                        </td>
+                    </tr>
+                }
+                @if (Model.Parties.Count == 0)
+                {
+                    <tr><td class="text-center text-muted py-4" colspan="3">No outstanding @Model.PartyLabel.ToLowerInvariant() balances.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<section class="card shadow-sm border-0 mt-4 d-none" id="udharDetails">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Outstanding bills for <span id="udharSelectedPartyName"></span></h2>
+        <span class="badge badge-light" id="udharBillCount"></span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive mb-4">
+            <table class="table table-striped table-bordered table-hover mb-0">
+                <thead><tr><th>Bill</th><th>Date</th><th>Bill amount</th><th>Paid</th><th>Due</th><th>Allocate</th></tr></thead>
+                <tbody id="udharBillsBody">
+                    <tr><td class="text-center text-muted py-4" colspan="6">Choose a @Model.PartyLabel.ToLowerInvariant() to load bills.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        @if (canSettle)
+        {
+            <form id="udharSettlementForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" id="udharPartyId" />
+                <div class="row">
+                    <div class="form-group col-12 col-md-6">
+                        <label for="udharPaymentDate">Date</label>
+                        <input class="form-control" id="udharPaymentDate" type="date" value="@Model.PaymentDate.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="form-group col-12 col-md-6">
+                        <label for="udharNarration">Narration</label>
+                        <input class="form-control" id="udharNarration" maxlength="1000" />
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <h3 class="h6 mb-2 mb-md-0">Payment split</h3>
+                    <button class="btn btn-sm btn-outline-secondary" id="udharAddSplit" type="button" @(Model.PaymentModes.Count == 0 ? "disabled" : null)>Add payment mode</button>
+                </div>
+                @if (Model.PaymentModes.Count == 0)
+                {
+                    <div class="alert alert-warning" role="status">No active payment modes are available. Configure a payment mode before posting a settlement.</div>
+                }
+                <div class="table-responsive">
+                    <table class="table table-striped table-bordered mb-2">
+                        <thead><tr><th>Payment mode</th><th>Bank account (if applicable)</th><th>Amount</th><th>Reference</th><th>Action</th></tr></thead>
+                        <tbody id="udharSplitsBody"></tbody>
+                    </table>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <span>Allocated: <strong id="udharAllocatedTotal">0.00</strong></span>
+                    <span>Payment split: <strong id="udharSplitTotal">0.00</strong></span>
+                </div>
+                <button class="btn btn-primary" id="udharSubmit" type="submit" disabled>@Model.SubmitButtonText</button>
+            </form>
+        }
+    </div>
+</section>
+
+@if (canSettle)
+{
+    <select class="d-none" id="udharPaymentModeOptions" aria-hidden="true">
+        @foreach (var mode in Model.PaymentModes)
+        {
+            <option value="@mode.Id" data-kind="@mode.Kind">@mode.Name</option>
+        }
+    </select>
+    <select class="d-none" id="udharBankOptions" aria-hidden="true">
+        <option value="">No bank account</option>
+        @foreach (var bank in Model.Banks)
+        {
+            <option value="@bank.Id" selected="@bank.IsDefault">@bank.Name</option>
+        }
+    </select>
+}
+
+<script>
+    (() => {
+        const page = document.getElementById("udharPage");
+        const details = document.getElementById("udharDetails");
+        const status = document.getElementById("udharStatus");
+        const billsBody = document.getElementById("udharBillsBody");
+        const billCount = document.getElementById("udharBillCount");
+        const currency = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const formatAmount = value => currency.format(Number(value) || 0);
+
+        document.getElementById("udharRefresh").addEventListener("click", () => window.location.reload());
+
+        function showStatus(message, isError) {
+            status.textContent = message;
+            status.classList.toggle("alert-danger", isError);
+            status.classList.toggle("alert-info", !isError);
+            status.hidden = false;
+        }
+
+        function addCell(row, value) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+            return cell;
+        }
+
+        function updateTotals() {
+            const selectedBills = Array.from(billsBody.querySelectorAll("[data-udhar-bill]"))
+                .filter(row => row.querySelector("[data-udhar-bill-check]").checked);
+            const allocated = selectedBills.reduce((sum, row) => {
+                return sum + (Number(row.querySelector("[data-udhar-bill-amount]").value) || 0);
+            }, 0);
+            const splitRows = Array.from(document.querySelectorAll("#udharSplitsBody tr"));
+            const splitInputs = splitRows.map(row => row.querySelector("[data-udhar-split-amount]"));
+            if (splitRows.length === 1 && !splitRows[0].dataset.amountEdited) {
+                splitInputs[0].value = allocated.toFixed(2);
+            }
+            const splitTotal = splitInputs.reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+            const allocatedTotal = document.getElementById("udharAllocatedTotal");
+            const splitTotalLabel = document.getElementById("udharSplitTotal");
+            if (allocatedTotal) allocatedTotal.textContent = formatAmount(allocated);
+            if (splitTotalLabel) splitTotalLabel.textContent = formatAmount(splitTotal);
+            const submit = document.getElementById("udharSubmit");
+            if (submit) {
+                submit.disabled = allocated <= 0 || Math.round(allocated * 100) !== Math.round(splitTotal * 100)
+                    || splitRows.length === 0 || selectedBills.length === 0;
+            }
+        }
+
+        function addPaymentSplit() {
+            const modeTemplate = document.getElementById("udharPaymentModeOptions");
+            const bankTemplate = document.getElementById("udharBankOptions");
+            if (!modeTemplate || modeTemplate.options.length === 0) return;
+
+            const row = document.createElement("tr");
+            const modeCell = document.createElement("td");
+            const mode = modeTemplate.cloneNode(true);
+            mode.removeAttribute("id");
+            mode.classList.remove("d-none");
+            mode.classList.add("form-control");
+            mode.name = "paymentModeId";
+            mode.required = true;
+            modeCell.appendChild(mode);
+
+            const bankCell = document.createElement("td");
+            const bank = bankTemplate.cloneNode(true);
+            bank.removeAttribute("id");
+            bank.classList.remove("d-none");
+            bank.classList.add("form-control");
+            bank.name = "bankAccountId";
+            bankCell.appendChild(bank);
+            // Cash and Credit never use a bank account; the default bank would make the server refuse them.
+            const defaultBank = bank.value;
+            const syncBank = () => {
+                const kind = mode.selectedOptions[0]?.dataset.kind || "";
+                const noBank = kind === "CASH" || kind === "CREDIT";
+                bank.disabled = noBank;
+                if (noBank) bank.value = "";
+                else if (!bank.value) bank.value = defaultBank;
+            };
+            mode.addEventListener("change", syncBank);
+            syncBank();
+
+            const amountCell = document.createElement("td");
+            const amount = document.createElement("input");
+            amount.type = "number";
+            amount.className = "form-control";
+            amount.min = "0.01";
+            amount.step = "0.01";
+            amount.value = "0.00";
+            amount.required = true;
+            amount.setAttribute("data-udhar-split-amount", "");
+            amount.addEventListener("input", () => {
+                row.dataset.amountEdited = "true";
+                updateTotals();
+            });
+            amountCell.appendChild(amount);
+
+            const referenceCell = document.createElement("td");
+            const reference = document.createElement("input");
+            reference.type = "text";
+            reference.className = "form-control";
+            reference.maxLength = 80;
+            reference.setAttribute("data-udhar-reference", "");
+            referenceCell.appendChild(reference);
+
+            const actionCell = document.createElement("td");
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "btn btn-sm btn-outline-danger";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => {
+                row.remove();
+                updateTotals();
+            });
+            actionCell.appendChild(remove);
+
+            row.append(modeCell, bankCell, amountCell, referenceCell, actionCell);
+            document.getElementById("udharSplitsBody").appendChild(row);
+            updateTotals();
+        }
+
+        async function loadBills(button) {
+            const partyId = button.dataset.partyId;
+            const partyName = button.dataset.partyName;
+            const url = new URL(page.dataset.billsUrl, window.location.origin);
+            url.searchParams.set(page.dataset.partyQueryName, partyId);
+            status.hidden = true;
+            billsBody.replaceChildren();
+            details.classList.remove("d-none");
+            document.getElementById("udharSelectedPartyName").textContent = partyName;
+            document.getElementById("udharPartyId").value = partyId;
+            billsBody.innerHTML = '<tr><td class="text-center text-muted py-4" colspan="6">Loading bills...</td></tr>';
+
+            try {
+                const response = await fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } });
+                const payload = await response.json();
+                if (!response.ok) throw new Error(payload.message || "Bills could not be loaded.");
+                if (!Array.isArray(payload.bills)) throw new Error("The bills response was not valid.");
+                billsBody.replaceChildren();
+                billCount.textContent = payload.bills.length + (payload.bills.length === 1 ? " bill" : " bills");
+                if (payload.bills.length === 0) {
+                    billsBody.innerHTML = '<tr><td class="text-center text-muted py-4" colspan="6">No outstanding bills for this party.</td></tr>';
+                } else {
+                    payload.bills.forEach(bill => {
+                        const row = document.createElement("tr");
+                        row.setAttribute("data-udhar-bill", "");
+                        row.dataset.billVoucherId = bill.voucherId;
+                        addCell(row, bill.voucherNumber);
+                        addCell(row, new Intl.DateTimeFormat("en-IN").format(new Date(bill.voucherDate)));
+                        addCell(row, formatAmount(bill.transactionAmount));
+                        addCell(row, formatAmount(bill.paidAmount));
+                        addCell(row, formatAmount(bill.balanceDue));
+
+                        const allocateCell = document.createElement("td");
+                        const wrapper = document.createElement("div");
+                        wrapper.className = "d-flex align-items-center";
+                        const checkbox = document.createElement("input");
+                        checkbox.type = "checkbox";
+                        checkbox.className = "mr-2";
+                        checkbox.setAttribute("data-udhar-bill-check", "");
+                        checkbox.setAttribute("aria-label", "Allocate bill " + bill.voucherNumber);
+                        const amount = document.createElement("input");
+                        amount.type = "number";
+                        amount.className = "form-control";
+                        amount.min = "0.01";
+                        amount.max = Number(bill.balanceDue).toFixed(2);
+                        amount.step = "0.01";
+                        amount.value = Number(bill.balanceDue).toFixed(2);
+                        amount.disabled = true;
+                        amount.setAttribute("data-udhar-bill-amount", "");
+                        checkbox.addEventListener("change", () => {
+                            amount.disabled = !checkbox.checked;
+                            updateTotals();
+                        });
+                        amount.addEventListener("input", updateTotals);
+                        wrapper.append(checkbox, amount);
+                        allocateCell.appendChild(wrapper);
+                        row.appendChild(allocateCell);
+                        billsBody.appendChild(row);
+                    });
+                }
+
+                const splitBody = document.getElementById("udharSplitsBody");
+                if (splitBody) {
+                    splitBody.replaceChildren();
+                    if (document.getElementById("udharPaymentModeOptions")?.options.length) addPaymentSplit();
+                    updateTotals();
+                }
+                details.scrollIntoView({ behavior: "smooth", block: "start" });
+            } catch (error) {
+                billsBody.replaceChildren();
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+                cell.colSpan = 6;
+                cell.className = "text-center text-danger py-4";
+                cell.textContent = error.message || "Bills could not be loaded.";
+                row.appendChild(cell);
+                billsBody.appendChild(row);
+                showStatus(error.message || "Bills could not be loaded.", true);
+            }
+        }
+
+        document.querySelectorAll("[data-udhar-party]").forEach(button => {
+            button.addEventListener("click", () => loadBills(button));
+        });
+
+        const addSplitButton = document.getElementById("udharAddSplit");
+        if (addSplitButton) addSplitButton.addEventListener("click", addPaymentSplit);
+
+        const form = document.getElementById("udharSettlementForm");
+        if (form) {
+            form.addEventListener("submit", async event => {
+                event.preventDefault();
+                const allocations = Array.from(billsBody.querySelectorAll("[data-udhar-bill]"))
+                    .filter(row => row.querySelector("[data-udhar-bill-check]").checked)
+                    .map(row => ({
+                        billVoucherId: Number(row.dataset.billVoucherId),
+                        amount: Number(row.querySelector("[data-udhar-bill-amount]").value)
+                    }));
+                const paymentSplits = Array.from(document.querySelectorAll("#udharSplitsBody tr")).map(row => ({
+                    paymentModeId: Number(row.querySelector('[name="paymentModeId"]').value),
+                    bankAccountId: Number(row.querySelector('[name="bankAccountId"]').value) || null,
+                    amount: Number(row.querySelector("[data-udhar-split-amount]").value),
+                    referenceNo: row.querySelector("[data-udhar-reference]").value.trim() || null
+                }));
+                if (allocations.length === 0 || paymentSplits.length === 0) {
+                    showStatus("Select one or more bills and add a payment mode.", true);
+                    return;
+                }
+
+                const submit = document.getElementById("udharSubmit");
+                submit.disabled = true;
+                try {
+                    const response = await fetch(page.dataset.submitUrl, {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "RequestVerificationToken": form.querySelector('[name="__RequestVerificationToken"]').value
+                        },
+                        body: JSON.stringify({
+                            partyId: Number(document.getElementById("udharPartyId").value),
+                            date: document.getElementById("udharPaymentDate").value,
+                            allocations: allocations,
+                            paymentSplits: paymentSplits,
+                            narration: document.getElementById("udharNarration").value.trim() || null
+                        })
+                    });
+                    const payload = await response.json();
+                    if (!response.ok || payload.success !== true) throw new Error(payload.message || "Settlement could not be posted.");
+                    window.erpAjax.showMessage({ success: true, message: payload.message || "Settlement posted." });
+                    window.setTimeout(() => window.location.reload(), 800);
+                } catch (error) {
+                    showStatus(error.message || "Settlement could not be posted.", true);
+                    window.erpAjax.showMessage({ success: false, message: error.message || "Settlement could not be posted." });
+                    submit.disabled = false;
+                }
+            });
+        }
+    })();
+</script>

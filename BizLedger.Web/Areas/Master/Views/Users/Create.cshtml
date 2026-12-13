@@ -1,0 +1,72 @@
+@model BizLayer.ViewModel.CreateUserViewModel
+@{
+    ViewData["Title"] = "Create User";
+}
+
+<form action="@Url.Action("Create", "Users")" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Create user</h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+    <div class="card-body">
+    <div class="row">
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="UserName">User name</label>
+            <input class="form-control" id="UserName" name="UserName" value="@Model.UserName" required />
+            <span class="invalid-feedback" data-valmsg-for="UserName"></span>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="FullName">Full name</label>
+            <input class="form-control" id="FullName" name="FullName" value="@Model.FullName" />
+            <span class="invalid-feedback" data-valmsg-for="FullName"></span>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="Role">Role</label>
+            <input class="form-control" id="Role" name="Role" value="@Model.Role" required />
+            <span class="invalid-feedback" data-valmsg-for="Role"></span>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="BranchId">Branch</label>
+            <select class="form-control" id="BranchId" name="BranchId">
+                <option value="">Not assigned</option>
+                @foreach (var branch in Model.Branches)
+                {
+                    <option value="@branch.Id">@branch.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="UserTypeId">User type</label>
+            <select class="form-control" id="UserTypeId" name="UserTypeId">
+                <option value="">Not assigned</option>
+                @foreach (var userType in Model.UserTypes)
+                {
+                    <option value="@userType.Id">@userType.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="DesignationId">Designation</label>
+            <select class="form-control" id="DesignationId" name="DesignationId">
+                <option value="">Not assigned</option>
+                @foreach (var designation in Model.Designations)
+                {
+                    <option value="@designation.Id">@designation.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="Password">Password</label>
+            <input class="form-control" type="password" id="Password" name="Password" minlength="8" required />
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="Rank">Rank</label>
+            <input class="form-control" type="number" id="Rank" name="Rank" value="@Model.Rank" min="0" />
+        </div>
+    </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Create user</button>
+    </div>
+</form>

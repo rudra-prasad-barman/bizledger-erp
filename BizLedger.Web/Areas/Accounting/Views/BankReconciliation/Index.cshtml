@@ -1,0 +1,210 @@
+@model BankReconciliationViewModel
+@{
+    ViewData["Title"] = "Bank reconciliation";
+    var reconPage = Model.Page;
+    var matchedCount = reconPage.StatementLines.Count(x => x.MatchedTransactionId.HasValue);
+    var unmatchedCount = reconPage.StatementLines.Count - matchedCount;
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">Bank reconciliation</h1>
+        <p class="text-muted mb-0">Match statement lines with posted entries in the bank ledger.</p>
+    </div>
+    <a asp-area="Accounting" asp-controller="Voucher" asp-action="Index" asp-route-voucherType="RECEIPT" class="btn btn-outline-secondary">Accounting</a>
+</div>
+
+<form asp-area="Accounting" asp-controller="BankReconciliation" asp-action="Index" method="get" class="card card-body mb-4">
+    <div class="row align-items-end">
+    @if (ViewBag.BranchContext is BizLayer.AppModel.BranchContextInfo branchContext)
+    {
+        <div class="col-md-4">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+    }
+    <div class="col-md-6">
+        <label class="form-label" for="bankAccountId">Bank account</label>
+        <select id="bankAccountId" name="bankAccountId" class="form-control" required>
+            <option value="">Select bank account</option>
+            @foreach (var bank in reconPage.Banks)
+            {
+                if (reconPage.SelectedBank?.Id == bank.Id)
+                {
+                    <option value="@bank.Id" selected>@bank.Name</option>
+                }
+                else
+                {
+                    <option value="@bank.Id">@bank.Name</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="AsOn" class="form-label">Show entries through</label>
+        <input asp-for="AsOn" type="date" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary">Load reconciliation</button>
+    </div>
+    </div>
+</form>
+
+@if (reconPage.Banks.Count == 0)
+{
+    <div class="alert alert-warning">No active bank accounts are configured. Add one under Masters before reconciling.</div>
+}
+else if (reconPage.SelectedBank is not null)
+{
+    <div class="row  mb-4">
+        <div class="col-md-4"><div class="card h-100"><div class="card-body"><div class="text-muted">Bank account</div><strong>@reconPage.SelectedBank.Name</strong></div></div></div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body"><div class="text-muted">Matched statement lines</div><strong>@matchedCount</strong></div></div></div>
+        <div class="col-md-4"><div class="card h-100"><div class="card-body"><div class="text-muted">Unmatched statement lines</div><strong>@unmatchedCount</strong></div></div></div>
+    </div>
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Add statement line</h2></div>
+        <div class="card-body">
+            <form asp-area="Accounting" asp-controller="BankReconciliation" asp-action="AddStatementLine" method="post" data-erp-ajax>
+                @Html.AntiForgeryToken()
+                <input asp-for="BankAccountId" type="hidden" />
+                <input asp-for="BCode" type="hidden" />
+                <input asp-for="AsOn" type="hidden" />
+                <div class="row ">
+                    <div class="col-md-2">
+                        <label asp-for="StatementDate" class="form-label">Date</label>
+                        <input asp-for="StatementDate" type="date" class="form-control" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="StatementSide" class="form-label">Bank statement side</label>
+                        <select asp-for="StatementSide" class="form-control">
+                            <option value="Dr">Debit</option>
+                            <option value="Cr">Credit</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label asp-for="StatementAmount" class="form-label">Amount</label>
+                        <input asp-for="StatementAmount" type="number" step="0.01" min="0.01" class="form-control" required />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="StatementReference" class="form-label">Reference</label>
+                        <input asp-for="StatementReference" class="form-control" />
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="MatchedTransactionId" class="form-label">Match book entry (optional)</label>
+                        <select asp-for="MatchedTransactionId" class="form-control">
+                            <option value="">Keep unmatched</option>
+                            @foreach (var entry in reconPage.UnreconciledBookEntries)
+                            {
+                                <option value="@entry.TransactionId">@entry.Date.ToString("yyyy-MM-dd") · @entry.VoucherNo · @entry.Side @entry.Amount.ToString("N2")</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-9">
+                        <label asp-for="Remarks" class="form-label">Remarks</label>
+                        <input asp-for="Remarks" class="form-control" />
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">Save statement line</button>
+                    </div>
+                    <div class="form-text mt-2">Bank-statement Dr/Cr is opposite to the bank ledger's book Dr/Cr.</div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="card mb-4">
+        <div class="card-header"><h2 class="h5 mb-0">Unreconciled bank-book entries</h2></div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle mb-0">
+                <thead><tr><th>Date</th><th>Voucher</th><th>Side</th><th class="text-right">Amount</th><th>Narration</th></tr></thead>
+                <tbody>
+                @if (reconPage.UnreconciledBookEntries.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-3">No posted unreconciled book entries through @reconPage.AsOn.ToString("yyyy-MM-dd").</td></tr>
+                }
+                else
+                {
+                    @foreach (var entry in reconPage.UnreconciledBookEntries)
+                    {
+                        <tr>
+                            <td>@entry.Date.ToString("yyyy-MM-dd")</td>
+                            <td>@entry.VoucherNo</td>
+                            <td>@entry.Side</td>
+                            <td class="text-right">@entry.Amount.ToString("N2")</td>
+                            <td>@entry.Narration</td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header"><h2 class="h5 mb-0">Statement lines</h2></div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle mb-0">
+                <thead><tr><th>Date</th><th>Reference</th><th>Side</th><th class="text-right">Amount</th><th>Match</th><th>Remarks</th><th></th></tr></thead>
+                <tbody>
+                @if (reconPage.StatementLines.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">No statement lines recorded through @reconPage.AsOn.ToString("yyyy-MM-dd").</td></tr>
+                }
+                else
+                {
+                    @foreach (var line in reconPage.StatementLines)
+                    {
+                        <tr>
+                            <td>@line.Date.ToString("yyyy-MM-dd")</td>
+                            <td>@line.Reference</td>
+                            <td>@line.Side</td>
+                            <td class="text-right">@line.Amount.ToString("N2")</td>
+                            <td>
+                                @if (line.MatchedTransactionId.HasValue)
+                                {
+                                    <span class="badge badge-success">Matched · @line.MatchedVoucherNo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warning">Unmatched</span>
+                                }
+                            </td>
+                            <td>@line.Remarks</td>
+                            <td>
+                                @if (line.MatchedTransactionId.HasValue)
+                                {
+                                    <form asp-area="Accounting" asp-controller="BankReconciliation" asp-action="Unmatch" method="post" data-erp-ajax>
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="ReconciliationId" value="@line.Id" />
+                                        <input type="hidden" name="BankAccountId" value="@reconPage.SelectedBank.Id" />
+                                        <input type="hidden" name="AsOn" value="@reconPage.AsOn.ToString("yyyy-MM-dd")" />
+                                        <input type="hidden" name="BCode" value="@Model.BCode" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Unmatch</button>
+                                    </form>
+                                }
+                                else if (reconPage.UnreconciledBookEntries.Count > 0)
+                                {
+                                    <form asp-area="Accounting" asp-controller="BankReconciliation" asp-action="Match" method="post" data-erp-ajax class="d-flex">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="ReconciliationId" value="@line.Id" />
+                                        <input type="hidden" name="BankAccountId" value="@reconPage.SelectedBank.Id" />
+                                        <input type="hidden" name="AsOn" value="@reconPage.AsOn.ToString("yyyy-MM-dd")" />
+                                        <input type="hidden" name="BCode" value="@Model.BCode" />
+                                        <div class="flex-grow-1 mr-2">
+                                            <select name="TransactionId" class="form-control" required>
+                                                <option value="">Select book entry</option>
+                                                @foreach (var entry in reconPage.UnreconciledBookEntries)
+                                                {
+                                                    <option value="@entry.TransactionId">@entry.VoucherNo · @entry.Side @entry.Amount.ToString("N2")</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-primary">Match</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

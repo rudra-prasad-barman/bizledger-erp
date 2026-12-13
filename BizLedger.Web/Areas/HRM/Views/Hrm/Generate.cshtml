@@ -1,0 +1,68 @@
+@model BizLedger.Web.Areas.HRM.Models.HrmSalaryGenerateModel
+@{
+    ViewData["Title"] = "Salary Generate";
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">Salary Generate</h1>
+    <p class="text-muted mb-0">Generate monthly salary slips from approved attendance and effective salary structures.</p>
+</div>
+@if (!string.IsNullOrWhiteSpace(Model.Message))
+{
+    <div class="alert alert-success" role="status">@Model.Message</div>
+}
+@if (branchContext is not null)
+{
+    <form action="/HRM/Salary/Generate" method="get" class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Branch filter</h2>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        <div class="card-body">
+            @await Html.PartialAsync("_BranchSelector", branchContext)
+            <input type="hidden" name="month" value="@Model.Month.ToString("yyyy-MM")" />
+        </div>
+    </form>
+}
+<form action="/HRM/Salary/Generate" method="post" class="card mb-4">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="bCode" value="@branchContext?.BCode" />
+    <div class="card-header"><h2 class="h5 mb-0">Salary period</h2></div>
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="form-row">
+            <div class="col-md-4">
+                <div class="form-group row">
+                    <label asp-for="Month" class="col-md-4 col-form-label">Month <span class="text-danger">*</span></label>
+                    <div class="col-md-8"><input asp-for="Month" type="month" class="form-control" required /><span asp-validation-for="Month" class="text-danger"></span></div>
+                </div>
+            </div>
+        </div>
+        <p class="text-warning mb-0">Generation is one-time per month and cannot be undone from this page.</p>
+    </div>
+    <div class="card-footer text-right">
+        <button type="reset" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Generate salary</button>
+    </div>
+</form>
+
+<section class="card">
+    <div class="card-header"><h2 class="h5 mb-0">Salary slips for @Model.Month.ToString("yyyy-MM")</h2></div>
+    <div class="card-body"><div class="table-responsive">
+        <table id="salarySlipTable" class="table table-bordered table-striped w-100">
+            <thead class="thead-dark"><tr><th class="text-nowrap">Employee code</th><th class="text-nowrap">Employee</th><th class="text-nowrap">Month</th><th class="text-nowrap">Days present</th><th class="text-nowrap">Gross</th><th class="text-nowrap">Deductions</th><th class="text-nowrap">Net salary</th><th class="text-nowrap">Status</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Slips)
+            {
+                <tr><td>@row.EmployeeCode</td><td>@row.EmployeeName</td><td>@row.Month.ToString("yyyy-MM")</td><td>@row.DaysPresent.ToString("0.##")</td><td>@row.GrossSalary.ToString("N2")</td><td>@row.Deductions.ToString("N2")</td><td>@row.NetSalary.ToString("N2")</td><td><span class="badge badge-@(row.Status == "PAID" ? "success" : "primary")">@row.Status</span></td></tr>
+            }
+            </tbody>
+        </table>
+    </div></div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>erpDataTable("#salarySlipTable", { serverSide: false, pageLength: 25, order: [] });</script>
+}

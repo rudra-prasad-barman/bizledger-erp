@@ -1,0 +1,130 @@
+@model BizLayer.ViewModel.Stocks.StockEntryCreateViewModel
+@using BizLayer.ViewModel.Tally
+@using BizLedger.Web.Models.Tally
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Stock Journal";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+<section class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+        <div class="form-group">
+            <label for="stockEntryType">Stock movement</label>
+            <select class="form-control" id="stockEntryType" name="Type" required>
+                <option value="IN" selected="@(Model.Type == "IN")">Stock IN (add stock)</option>
+                <option value="OUT" selected="@(Model.Type == "OUT")">Stock OUT (remove stock)</option>
+            </select>
+        </div>
+        <div class="form-group mb-0">
+            <label for="stockEntryReason">Reason</label>
+            <select class="form-control" id="stockEntryReason" name="Reason">
+                <option value="">Select reason</option>
+                @foreach (var reason in new[] { "damage", "own use", "sample", "correction", "other" })
+                {
+                    <option value="@reason">@char.ToUpper(reason[0])@reason.Substring(1)</option>
+                }
+            </select>
+        </div>
+    </div>
+</section>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h4 mb-1">Stock Journal</h1>
+        <p class="text-muted mb-0">Post stock movements between source and destination items.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="/Stocks/Stock/Index">Stock Entry List</a>
+</div>
+
+<form asp-area="Stocks" asp-controller="Stock" asp-action="Entry" method="post"
+      id="stockEntryForm" data-erp-ajax>
+    @Html.AntiForgeryToken()
+    @if (branchContext is not null)
+    {
+        @await Html.PartialAsync("_BranchSelector", branchContext)
+        @if (!branchContext.CanSelectBranch)
+        {
+            <input type="hidden" name="BCode" value="@branchContext.BCode" />
+        }
+    }
+    @{
+        var stockJournalMap = new TallyFieldMapRenderModel
+        {
+            Fields = StockJournalFieldMap.Fields.Where(field => field.Order <= 3 || field.Order is 12 or 13).ToArray(),
+            IdPrefix = "stockJournal",
+            ValuesByOrder = new Dictionary<int,object?> { [1]=Model.Date,[2]="Assigned on save",[3]="Source / Destination",[12]=null,[13]=Model.Remarks },
+            InputNamesByOrder = new Dictionary<int,string> { [1]="Date",[2]="",[3]="",[12]="GodownId",[13]="Remarks" }
+        };
+    }
+    <partial name="_TallyFieldMap" model="stockJournalMap" />
+
+    <section class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">Source (items going out)</h2>
+            @if (permissions?.CanAdd == true)
+            {
+                <button class="btn btn-sm btn-outline-primary" type="button" id="addStockLine">Add line</button>
+            }
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Particulars</th><th class="text-nowrap">Quantity</th><th class="text-nowrap">Rate</th><th class="text-nowrap">Amount</th><th></th></tr>
+                </thead>
+                <tbody id="stockEntryLines">
+                    @for (var index = 0; index < Model.Lines.Count; index++)
+                    {
+                        <tr class="stock-entry-line">
+                            <td>
+                                <select class="form-control stock-item" name="Lines[@index].ItemId" required>
+                                    <option value="">Select an item</option>
+                                    @foreach (var item in Model.Items)
+                                    {
+                                        <option value="@item.Id">@item.Name</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><input class="form-control" name="Lines[@index].Quantity" type="number" min="0.001" step="0.001" required /></td>
+                            <td><input class="form-control" name="Lines[@index].Rate" type="number" min="0" step="0.01" value="0" required /></td>
+                            <td class="text-center">
+                                @if (permissions?.CanAdd == true)
+                                {
+                                    <button class="btn btn-sm btn-outline-danger remove-stock-line" type="button" aria-label="Remove line">&times;</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-body d-flex">
+            @if (permissions?.CanAdd == true)
+            {
+                <button class="btn btn-primary mr-2" type="submit">Post stock entry</button>
+            }
+            <a class="btn btn-outline-secondary" href="/Stocks/Stock/Index">Cancel</a>
+        </div>
+    </section>
+</form>
+
+<template id="stockLineTemplate">
+    <tr class="stock-entry-line">
+        <td>
+            <select class="form-control stock-item" name="Lines[__index__].ItemId" required>
+                <option value="">Select an item</option>
+                @foreach (var item in Model.Items)
+                {
+                    <option value="@item.Id">@item.Name</option>
+                }
+            </select>
+        </td>
+        <td><input class="form-control" name="Lines[__index__].Quantity" type="number" min="0.001" step="0.001" required /></td>
+        <td><input class="form-control" name="Lines[__index__].Rate" type="number" min="0" step="0.01" value="0" required /></td>
+        <td class="text-center"><button class="btn btn-sm btn-outline-danger remove-stock-line" type="button" aria-label="Remove line">&times;</button></td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script src="~/scripts/stocks/stock-entry.js" asp-append-version="true"></script>
+}

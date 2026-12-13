@@ -1,0 +1,69 @@
+@{
+    var isCompliance = string.Equals(ViewBag.MenuAlias as string, "VEHICLE COMPLIANCE", StringComparison.OrdinalIgnoreCase);
+    ViewData["Title"] = isCompliance ? "Car Compliance" : "Fleet vehicles";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+    var canDelete = permissions?.CanDelete == true;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@(isCompliance ? "Vehicle compliance" : "Fleet vehicles")</h1>
+        @if (canAdd) { <a asp-area="Fleet" asp-controller="Fleet" asp-action="Vehicle" class="btn btn-primary">Add vehicle</a> }
+    </div>
+    <div class="card-body">
+        <div class="btn-group mb-3" role="group" aria-label="Fleet pages">
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Index" class="btn btn-primary">Vehicles</a>
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Trips" class="btn btn-outline-primary">Trips</a>
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Expenses" class="btn btn-outline-primary">Expenses</a>
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Profitability" class="btn btn-outline-primary">Profitability</a>
+        </div>
+        <div class="table-responsive">
+            <table id="vehicleTable" class="table table-bordered table-striped w-100 text-nowrap">
+                <thead class="thead-dark"><tr><th class="text-nowrap">Vehicle</th><th class="text-nowrap">Model</th><th class="text-nowrap">Owner</th><th class="text-nowrap">Insurance</th><th class="text-nowrap">Permit</th><th class="text-nowrap">Fitness</th><th class="text-nowrap">PUC</th><th class="text-nowrap">Status</th><th class="text-nowrap">Actions</th></tr></thead>
+            </table>
+        </div>
+    </div>
+</section>
+@if (canDelete)
+{
+    <form id="deleteVehicleForm" asp-area="Fleet" asp-controller="Fleet" asp-action="DeleteVehicle" method="post" data-erp-ajax class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteVehicleId" />
+    </form>
+}
+@section Scripts {
+<script>
+const canUpdateVehicle = @canUpdate.ToString().ToLowerInvariant();
+const canDeleteVehicle = @canDelete.ToString().ToLowerInvariant();
+// Expiry dates arrive as 2027-05-10T00:00:00; show them as 10-05-2027.
+function fleetDate(v) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? m[3] + "-" + m[2] + "-" + m[1] : (v || ""); }
+erpDataTable("#vehicleTable", {
+    ajax: {
+        url: "@Url.Action("VehicleData", "Fleet", new { area = "Fleet" })",
+        type: "POST",
+        data: function (request) { request.menu = "@(isCompliance ? "VEHICLE COMPLIANCE" : "")"; }
+    },
+    columns: [
+        { data: "number" }, { data: "model" }, { data: "owner" },
+        { data: "insuranceExpiry", render: fleetDate }, { data: "permitExpiry", render: fleetDate },
+        { data: "fitnessExpiry", render: fleetDate }, { data: "pucExpiry", render: fleetDate },
+        { data: "isActive", render: function (v) { return v ? "Active" : "Inactive"; } },
+        { data: null, orderable: false, render: function (_, __, row) {
+            let actions = '<a class="btn btn-sm btn-outline-secondary mr-1" href="@Url.Action("VehicleDetails", "Fleet", new { area = "Fleet" })/' + row.id + '">Details</a>';
+            if (canUpdateVehicle) {
+                actions += '<a class="btn btn-sm btn-outline-primary mr-1" href="@Url.Action("Vehicle", "Fleet", new { area = "Fleet" })?id=' + row.id + '">Edit</a>';
+            }
+            if (canDeleteVehicle && row.isActive) {
+                actions += '<button type="button" class="btn btn-sm btn-outline-danger" data-delete-vehicle="' + row.id + '">Delete</button>';
+            }
+            return actions;
+        } }
+    ]
+});
+$(document).on("click", "[data-delete-vehicle]", function () {
+    $("#deleteVehicleId").val($(this).attr("data-delete-vehicle"));
+    $("#deleteVehicleForm").trigger("submit");
+});
+</script>
+}

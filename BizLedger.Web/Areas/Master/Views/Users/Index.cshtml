@@ -1,0 +1,82 @@
+@{
+    ViewData["Title"] = "Users";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+    var canDelete = permissions?.CanDelete == true;
+}
+
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Users</h1>
+        @if (canAdd)
+        {
+            <a class="btn btn-primary" asp-action="Create">Add user</a>
+        }
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="usersTable" class="table table-bordered table-striped align-middle text-nowrap">
+                <thead>
+                    <tr>
+                        <th>User name</th>
+                        <th>Full name</th>
+                        <th>Role</th>
+                        <th>Rank</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+            </table>
+        </div>
+    </div>
+</section>
+
+@if (canDelete)
+{
+    <form id="deleteUserForm" asp-area="Master" asp-controller="Users" asp-action="Delete" method="post" data-erp-ajax class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteUserId" />
+    </form>
+}
+
+@section Scripts {
+<script>
+    const canUpdateUser = @canUpdate.ToString().ToLowerInvariant();
+    const canDeleteUser = @canDelete.ToString().ToLowerInvariant();
+    erpDataTable("#usersTable", {
+        ajax: {
+            url: "@Url.Action("Data", "Users")",
+            type: "POST"
+        },
+        columns: [
+            { data: "userName" },
+            { data: "fullName" },
+            { data: "role" },
+            { data: "rank" },
+            { data: "status" },
+            {
+                data: null,
+                orderable: false,
+                render: function (_, __, row) {
+                    let actions = '<a class="btn btn-sm btn-outline-secondary me-1" href="@Url.Action("Details", "Users")/' +
+                        row.userId + '">Details</a>';
+                    if (canUpdateUser) {
+                        actions += '<a class="btn btn-sm btn-outline-primary me-1" href="@Url.Action("Edit", "Users")/' +
+                            row.userId + '">Edit</a>';
+                    }
+                    if (canDeleteUser && row.isActive) {
+                        actions += '<button type="button" class="btn btn-sm btn-outline-danger" data-delete-user="' +
+                            row.userId + '">Delete</button>';
+                    }
+                    return actions;
+                }
+            }
+        ]
+    });
+    $(document).on("click", "[data-delete-user]", function () {
+        $("#deleteUserId").val($(this).attr("data-delete-user"));
+        $("#deleteUserForm").trigger("submit");
+    });
+</script>
+}

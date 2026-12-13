@@ -1,0 +1,92 @@
+@model LoanViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Create loan" : "Edit loan";
+}
+<form asp-area="Loans" asp-controller="Loan" asp-action="Save" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@ViewData["Title"]</h1>
+        <a asp-area="Loans" asp-controller="Loan" asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Name" class="form-label">Loan name</label>
+            <input asp-for="Name" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Type" class="form-label">Loan type</label>
+            <select asp-for="Type" class="form-control">
+                <option value="CAR_LOAN">Car loan</option>
+                <option value="BUSINESS_LOAN">Business loan</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Lender" class="form-label">Lender</label>
+            <input asp-for="Lender" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="AccountNo" class="form-label">Loan account number</label>
+            <input asp-for="AccountNo" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="VehicleId" class="form-label">Vehicle (optional)</label>
+            <select asp-for="VehicleId" class="form-control">
+                <option value="">No vehicle linked</option>
+                @foreach (var vehicle in Model.Options.Vehicles)
+                {
+                    <option value="@vehicle.Id">@vehicle.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Principal" class="form-label">Principal</label>
+            <input asp-for="Principal" type="number" step="0.01" min="0.01" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="InterestRate" class="form-label">Annual interest rate (%)</label>
+            <input asp-for="InterestRate" type="number" step="0.001" min="0" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Emi" class="form-label">Scheduled EMI</label>
+            <input asp-for="Emi" type="number" step="0.01" min="0.01" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="TotalInstallments" class="form-label">Installments</label>
+            <input asp-for="TotalInstallments" type="number" min="1" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="StartDate" class="form-label">Loan start date</label>
+            <input asp-for="StartDate" type="date" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="NextEmiDate" class="form-label">First EMI due date</label>
+            <input asp-for="NextEmiDate" type="date" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="PrincipalLedgerId" class="form-label">Loan liability ledger</label>
+            <select asp-for="PrincipalLedgerId" class="form-control" required>
+                <option value="0">Select liability ledger</option>
+                @foreach (var ledger in Model.Options.PrincipalLedgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="InterestLedgerId" class="form-label">Interest expense ledger</label>
+            <select asp-for="InterestLedgerId" class="form-control" required>
+                <option value="0">Select expense ledger</option>
+                @foreach (var ledger in Model.Options.InterestLedgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name</option>
+                }
+            </select>
+        </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Save loan</button>
+    </div>
+</form>

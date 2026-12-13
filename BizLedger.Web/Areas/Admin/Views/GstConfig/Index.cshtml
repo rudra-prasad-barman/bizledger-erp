@@ -1,0 +1,59 @@
+@model BizLayer.ViewModel.GstConfigurationViewModel
+@{
+    ViewData["Title"] = "GST Settings";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+
+<div class="mb-4">
+    <h1 class="h4 mb-1">GST Settings</h1>
+    <p class="text-muted mb-0">Configure this company's GST registration and invoicing preferences.</p>
+</div>
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white"><h2 class="h6 mb-0">Registration and tax settings</h2></div>
+    <div class="card-body">
+        <form action="/Admin/GstConfig/Save" method="post" data-erp-ajax data-refresh-on-success>
+            @Html.AntiForgeryToken()
+            <div class="row">
+                <div class="form-group col-12 col-md-6">
+                    <label for="RegistrationType">Registration type</label>
+                    <select class="form-control" id="RegistrationType" name="RegistrationType">
+                        <option value="REGULAR" selected="@(Model.RegistrationType == "REGULAR")">Regular</option>
+                        <option value="COMPOSITION" selected="@(Model.RegistrationType == "COMPOSITION")">Composition</option>
+                        <option value="UNREGISTERED" selected="@(Model.RegistrationType == "UNREGISTERED")">Unregistered</option>
+                    </select>
+                </div>
+                <div class="form-group col-12 col-md-6">
+                    <label for="Gstin">GSTIN</label>
+                    <input class="form-control" id="Gstin" name="Gstin" value="@Model.Gstin" maxlength="15" />
+                </div>
+                <div class="form-group col-12 col-md-6">
+                    <label for="EwayBillThreshold">E-way bill threshold</label>
+                    <input class="form-control" id="EwayBillThreshold" name="EwayBillThreshold" type="number" min="0" max="999999999999.99" step="0.01" value="@Model.EwayBillThreshold" />
+                </div>
+                <div class="form-group col-12 col-md-6">
+                    <label for="CompositionTaxRate">Composition tax rate (%)</label>
+                    <input class="form-control" id="CompositionTaxRate" name="CompositionTaxRate" type="number" min="0" max="999.99" step="0.01" data-money-group="skip" value="@Model.CompositionTaxRate" />
+                </div>
+                <div class="form-group col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" id="EnableGst" type="checkbox" name="EnableGst" value="true" checked="@Model.EnableGst" />
+                        <input type="hidden" name="EnableGst" value="false" />
+                        <label class="form-check-label" for="EnableGst">Enable GST</label>
+                    </div>
+                </div>
+                <div class="form-group col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" id="EnableReverseCharge" type="checkbox" name="EnableReverseCharge" value="true" checked="@Model.EnableReverseCharge" />
+                        <input type="hidden" name="EnableReverseCharge" value="false" />
+                        <label class="form-check-label" for="EnableReverseCharge">Enable reverse charge</label>
+                    </div>
+                </div>
+            </div>
+            @if (permissions?.CanUpdate == true)
+            {
+                <button class="btn btn-primary" type="submit">Save GST settings</button>
+            }
+        </form>
+    </div>
+</section>

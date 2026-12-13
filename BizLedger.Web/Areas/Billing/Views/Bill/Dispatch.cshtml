@@ -1,0 +1,33 @@
+@model BizLayer.ViewModel.BillDispatchEntryViewModel
+@{
+    ViewData["Title"] = "Invoice report details";
+    var menuAlias = Context.Request.Query["menu"].ToString();
+}
+
+<form asp-area="Billing" asp-controller="Bill" asp-action="Dispatch" method="post"
+      asp-route-menu="@menuAlias" data-erp-ajax id="dispatchForm" class="card shadow-sm mb-3">
+    @Html.AntiForgeryToken()
+    <input asp-for="VoucherId" type="hidden" />
+    <input asp-for="BillType" type="hidden" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <div class="flex-grow-1 mr-2">
+            <h1 class="h4 mb-1 w-auto">@ViewData["Title"]</h1>
+            <p class="text-muted mb-0">Voucher @Model.VoucherNumber · Complete the transport details for this invoice.</p>
+        </div>
+        <a class="btn btn-outline-dark" data-erp-download asp-area="Billing" asp-controller="Bill" asp-action="Print"
+           asp-route-id="@Model.VoucherId" asp-route-billType="@Model.BillType" asp-route-menu="@menuAlias">
+            <i class="bi bi-file-earmark-pdf mr-1" aria-hidden="true"></i>Preview report
+        </a>
+    </div>
+    <div class="card-body">
+        <div class="alert d-none" id="dispatchSaveAlert" role="alert" aria-live="assertive"></div>
+    @Html.EditorFor(model => model.Dispatch)
+    </div>
+    <div class="card-footer d-flex flex-wrap justify-content-end">
+        <a class="btn btn-outline-secondary mr-2" asp-area="Billing" asp-controller="Bill"
+           asp-action="Index" asp-route-billType="@Model.BillType" asp-route-menu="@menuAlias">Back to bills</a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-check2-circle mr-1" aria-hidden="true"></i>Save report details
+        </button>
+    </div>
+</form>

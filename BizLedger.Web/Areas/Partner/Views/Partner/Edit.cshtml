@@ -1,0 +1,36 @@
+@model BizLayer.AppModel.PartnerInfo
+@{ ViewData["Title"] = "Edit Partner"; }
+<form asp-action="Edit" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="PartnerId" value="@Model.PartnerId" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Edit Partner</h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">Partner code</label><input class="form-control" value="@Model.PartnerCode" disabled /></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">Partner name</label><input class="form-control" name="PartnerName" value="@Model.PartnerName" maxlength="200" required /></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">Father name</label><input class="form-control" name="FatherName" value="@Model.FatherName" maxlength="150" /></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">Address</label><textarea class="form-control" name="Address" rows="2">@Model.Address</textarea></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">Mobile</label><input class="form-control" name="MobileNo" value="@Model.MobileNo" maxlength="30" /></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">Email</label><input class="form-control" type="email" name="Email" value="@Model.Email" maxlength="150" /></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">ICard No</label><input class="form-control" name="ICardNo" value="@Model.ICardNo" maxlength="30" /></div>
+            <div class="col-12 col-md-6 mb-3"><label class="form-label">ICard valid till</label><input class="form-control" type="date" name="ICardValidTill" value="@Model.ICardValidTill?.ToString("yyyy-MM-dd")" /></div>
+            <div class="col-12 mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") />
+                    <input type="hidden" name="IsActive" value="false" />
+                    <label class="form-check-label">Active</label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button class="btn btn-primary">Update Partner</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/scripts/partner/partner.js" asp-append-version="true"></script>
+}

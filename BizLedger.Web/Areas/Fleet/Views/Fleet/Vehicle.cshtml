@@ -1,0 +1,53 @@
+@model VehicleViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add vehicle" : "Edit vehicle";
+}
+<form asp-area="Fleet" asp-controller="Fleet" asp-action="SaveVehicle" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@ViewData["Title"]</h1>
+        <a asp-area="Fleet" asp-controller="Fleet" asp-action="Index" class="btn btn-outline-secondary">Back</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Number" class="form-label">Vehicle number</label>
+            <input asp-for="Number" class="form-control text-uppercase" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="VehicleModel" class="form-label">Model</label>
+            <input asp-for="VehicleModel" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Owner" class="form-label">Owner</label>
+            <input asp-for="Owner" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="InsuranceExpiry" class="form-label">Insurance expiry</label>
+            <input asp-for="InsuranceExpiry" type="date" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="PermitExpiry" class="form-label">Permit expiry</label>
+            <input asp-for="PermitExpiry" type="date" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="FitnessExpiry" class="form-label">Fitness expiry</label>
+            <input asp-for="FitnessExpiry" type="date" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="PucExpiry" class="form-label">PUC expiry</label>
+            <input asp-for="PucExpiry" type="date" class="form-control" />
+        </div>
+        <div class="col-12 mb-3">
+            <div class="form-check">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Active</label>
+            </div>
+        </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Save vehicle</button>
+    </div>
+</form>

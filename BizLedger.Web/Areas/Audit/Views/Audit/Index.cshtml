@@ -1,0 +1,167 @@
+@model AuditSearchViewModel
+@{
+    ViewData["Title"] = "Audit search";
+    var previousUrl = Url.Action("Index", "Audit", new
+    {
+        area = "Audit",
+        tableName = Model.TableName,
+        recordId = Model.RecordId,
+        userId = Model.UserId,
+        operation = Model.Operation,
+        from = Model.From?.ToString("yyyy-MM-dd"),
+        to = Model.To?.ToString("yyyy-MM-dd"),
+        bCode = Model.BCode,
+        page = Model.Page - 1
+    });
+    var nextUrl = Url.Action("Index", "Audit", new
+    {
+        area = "Audit",
+        tableName = Model.TableName,
+        recordId = Model.RecordId,
+        userId = Model.UserId,
+        operation = Model.Operation,
+        from = Model.From?.ToString("yyyy-MM-dd"),
+        to = Model.To?.ToString("yyyy-MM-dd"),
+        bCode = Model.BCode,
+        page = Model.Page + 1
+    });
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">Audit search</h1>
+        <p class="text-muted mb-0">Search recorded changes for this company. Password hashes are excluded from audit logs.</p>
+    </div>
+</div>
+
+<form asp-area="Audit" asp-controller="Audit" asp-action="Index" method="get" class="card mb-4">
+    <div class="card-body">
+        <input type="hidden" name="Page" value="1" />
+        @if (ViewBag.BranchContext is BizLayer.AppModel.BranchContextInfo branchContext)
+        {
+            @await Html.PartialAsync("_BranchSelector", branchContext)
+        }
+        <div class="row  align-items-end">
+            <div class="col-lg-3 col-md-6">
+                <label asp-for="TableName" class="form-label">Table</label>
+                <select asp-for="TableName" class="form-control">
+                    <option value="">All tables</option>
+                    @foreach (var table in Model.Tables)
+                    {
+                        <option value="@table">@table</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label asp-for="RecordId" class="form-label">Record ID</label>
+                <input asp-for="RecordId" class="form-control" />
+            </div>
+            <div class="col-lg-3 col-md-6">
+                <label asp-for="UserId" class="form-label">Changed by</label>
+                <select asp-for="UserId" class="form-control">
+                    <option value="">All users</option>
+                    @foreach (var user in Model.Users)
+                    {
+                        <option value="@user.Id">@user.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label asp-for="Operation" class="form-label">Operation</label>
+                <select asp-for="Operation" class="form-control">
+                    <option value="">All operations</option>
+                    <option value="INSERT">Insert</option>
+                    <option value="UPDATE">Update</option>
+                    <option value="DELETE">Delete</option>
+                </select>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label asp-for="From" class="form-label">From date</label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <label asp-for="To" class="form-label">To date</label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <button type="submit" class="btn btn-primary w-100">Search audit</button>
+            </div>
+            <div class="col-lg-2 col-md-6">
+                <a asp-area="Audit" asp-controller="Audit" asp-action="Index" class="btn btn-outline-secondary w-100">Clear filters</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+
+<section class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Audit records</h2>
+        <span class="text-muted">@Model.Total records · page @Model.Page of @Model.PageCount</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped table-hover align-middle mb-0">
+            <thead>
+                <tr><th>Changed at</th><th>Table</th><th>Record</th><th>Operation</th><th>User</th><th>IP address</th><th></th></tr>
+            </thead>
+            <tbody>
+            @if (Model.Rows.Count == 0)
+            {
+                <tr><td colspan="7" class="text-center text-muted py-4">No audit records match these filters.</td></tr>
+            }
+            else
+            {
+                @foreach (var record in Model.Rows)
+                {
+                    var detailId = $"audit-detail-{record.Id}";
+                    <tr>
+                        <td>@record.ChangedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td><code>@record.TableName</code></td>
+                        <td>@record.RecordId</td>
+                        <td>
+                            <span class="badge @(record.Operation == "DELETE" ? "badge-danger" : record.Operation == "INSERT" ? "badge-success" : "badge-primary")">
+                                @record.Operation
+                            </span>
+                        </td>
+                        <td>@(record.UserName ?? "System / deleted user")</td>
+                        <td>@(record.IpAddress ?? "—")</td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-secondary" type="button"
+                                    data-toggle="collapse" data-target="#@detailId"
+                                    aria-expanded="false" aria-controls="@detailId">
+                                View changes
+                            </button>
+                        </td>
+                    </tr>
+                    <tr class="collapse" id="@detailId">
+                        <td colspan="7">
+                            <div class="row ">
+                                <div class="col-lg-6">
+                                    <h3 class="h6">Before</h3>
+                                    <pre class="bg-light border rounded p-3 mb-0 text-wrap">@(record.OldData ?? "—")</pre>
+                                </div>
+                                <div class="col-lg-6">
+                                    <h3 class="h6">After</h3>
+                                    <pre class="bg-light border rounded p-3 mb-0 text-wrap">@(record.NewData ?? "—")</pre>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.PageCount > 1)
+    {
+        <div class="card-footer d-flex justify-content-between">
+            <a class="btn btn-outline-secondary @(Model.Page <= 1 ? "disabled" : "")"
+               href="@(Model.Page <= 1 ? "#" : previousUrl)">Previous</a>
+            <a class="btn btn-outline-secondary @(Model.Page >= Model.PageCount ? "disabled" : "")"
+               href="@(Model.Page >= Model.PageCount ? "#" : nextUrl)">Next</a>
+        </div>
+    }
+</section>

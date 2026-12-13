@@ -1,0 +1,29 @@
+@model BizLayer.AppModel.ItemInfo
+@{
+    ViewData["Title"]="Item details";
+    var permissions=ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h5 mb-0">Item details</h1>
+        <div class="d-flex flex-wrap">
+        @if(permissions?.CanUpdate==true){<a class="btn btn-primary" asp-area="Inventory" asp-controller="Item" asp-action="Edit" asp-route-id="@Model.ItemId" asp-route-itemType="@Model.ItemType">Edit</a>}
+        <a class="btn btn-outline-secondary ml-2" href="@(Model.ItemType == "RAW_MATERIAL" ? "/Item/RawMaterial/Index" : "/Item/Product/Index")">Back</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Name</dt><dd class="mb-0">@Model.Name</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Item type</dt><dd class="mb-0">@(Model.ItemType == "RAW_MATERIAL" ? "Raw material" : "Product")</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Category / HSN</dt><dd class="mb-0">@Model.Category / @Model.Hsn</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Description</dt><dd class="mb-0">@Model.Description</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Units</dt><dd class="mb-0">@Model.PrimaryUnit / @Model.SecondaryUnit (@Model.ConversionFactor)</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Tax</dt><dd class="mb-0">@Model.TaxLabel</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Purchase price</dt><dd class="mb-0">@Model.PurchaseRate per @Model.PurchaseRateUnit</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Selling price</dt><dd class="mb-0">@Model.SaleRate per @Model.SaleRateUnit</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Opening / current stock</dt><dd class="mb-0">@Model.OpeningStock / @Model.CurrentStock</dd></div>
+            <div class="col-12 col-md-6 mb-3"><dt class="text-muted">Reorder level</dt><dd class="mb-0">@Model.ReorderLevel</dd></div>
+            <div class="col-12 col-md-6"><dt class="text-muted">Status</dt><dd class="mb-0">@(Model.IsActive ? "Active" : "Inactive")</dd></div>
+        </dl>
+    </div>
+</section>

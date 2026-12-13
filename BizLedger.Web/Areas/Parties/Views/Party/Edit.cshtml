@@ -1,0 +1,110 @@
+@model BizLayer.AppModel.PartyInfo
+@{
+    ViewData["Title"]="Edit Party";
+    var isVendor=Model.PartyType=="VENDOR";
+}
+<form asp-area="Parties" asp-controller="Party" asp-action="Edit" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="PartyId" value="@Model.PartyId" />
+    <input type="hidden" name="PartyType" value="@Model.PartyType" />
+    <input type="hidden" name="LedgerId" value="@Model.LedgerId" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Edit @(isVendor ? "vendor" : "customer")</h1>
+        <a asp-area="Parties" asp-controller="Party" asp-action="Index" asp-route-partyType="@Model.PartyType" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Party name</label>
+                <input class="form-control" name="Name" value="@Model.Name" required />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Party code</label>
+                <input class="form-control" name="Code" value="@Model.Code" />
+            </div>
+            <div class="col-12 mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") />
+                    <label class="form-check-label">Active</label>
+                </div>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Proprietor</label>
+                <input class="form-control" name="ProprietorName" value="@Model.ProprietorName" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">GSTIN</label>
+                <input class="form-control" name="Gstin" value="@Model.Gstin" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">PAN</label>
+                <input class="form-control" name="Pan" value="@Model.Pan" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">@(isVendor ? "Address" : "Billing address")</label>
+                <textarea class="form-control" name="@(isVendor ? "Address" : "BillingAddress")">@((isVendor ? Model.Address : Model.BillingAddress))</textarea>
+            </div>
+            @if (!isVendor)
+            {
+                <div class="col-12 col-md-6 mb-3">
+                    <label class="form-label">Shipping address</label>
+                    <textarea class="form-control" name="ShippingAddress">@Model.ShippingAddress</textarea>
+                </div>
+            }
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">City</label>
+                <input class="form-control" name="City" value="@Model.City" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">PIN code</label>
+                <input class="form-control" name="PinCode" value="@Model.PinCode" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">State</label>
+                <input class="form-control" name="StateName" value="@Model.StateName" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">State code</label>
+                <input class="form-control" name="StateCode" value="@Model.StateCode" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Mobile</label>
+                <input class="form-control" name="Mobile" value="@Model.Mobile" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Email</label>
+                <input class="form-control" type="email" name="Email" value="@Model.Email" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Credit limit</label>
+                <input class="form-control" type="number" step="0.01" name="CreditLimit" value="@Model.CreditLimit" @(isVendor ? "disabled" : "") />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label class="form-label">Credit days</label>
+                <input class="form-control" type="number" name="CreditDays" value="@Model.CreditDays" />
+            </div>
+            @if (isVendor)
+            {
+                <div class="col-12 col-md-6 mb-3">
+                    <label class="form-label">Bank name</label>
+                    <input class="form-control" name="BankName" value="@Model.BankName" />
+                </div>
+                <div class="col-12 col-md-6 mb-3">
+                    <label class="form-label">Account no</label>
+                    <input class="form-control" name="AccountNo" value="@Model.AccountNo" />
+                </div>
+                <div class="col-12 col-md-6 mb-3">
+                    <label class="form-label">IFSC</label>
+                    <input class="form-control" name="Ifsc" value="@Model.Ifsc" />
+                </div>
+                <div class="col-12 col-md-6 mb-3">
+                    <label class="form-label">UPI</label>
+                    <input class="form-control" name="Upi" value="@Model.Upi" />
+                </div>
+            }
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button class="btn btn-primary">Save party</button>
+    </div>
+</form>

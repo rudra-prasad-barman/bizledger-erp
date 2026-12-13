@@ -1,0 +1,68 @@
+/* Admin > Portfolio settings page */
+.pf-admin { max-width: 1280px; }
+.pf-admin-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.pf-tabs {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; gap: 4px; flex-wrap: wrap;
+  margin: 0 0 16px; padding: 6px;
+  border: 1px solid #e6eaf0; border-radius: 12px;
+  background: #fff; box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+}
+.pf-tabs a { padding: 6px 12px; border-radius: 8px; color: #5f6b7a; font-size: 13px; font-weight: 600; text-decoration: none; }
+.pf-tabs a:hover { background: #eef3fb; color: #1a2346; }
+
+.pf-card { margin-bottom: 18px; border: 1px solid #e6eaf0 !important; border-radius: 14px !important; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); scroll-margin-top: 64px; }
+.pf-card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px !important; background: #fff !important; border-bottom: 1px solid #eef1f6 !important; border-radius: 14px 14px 0 0 !important; }
+.pf-card-head p { max-width: 820px; }
+.pf-card-head .btn { flex: none; }
+
+.pf-item { padding: 16px; border: 1px solid #e6eaf0; border-radius: 12px; background: #fbfcfe; }
+.pf-item + .pf-item { margin-top: 14px; }
+.pf-item-new { animation: pfNew 1.4s ease-out 1; }
+@keyframes pfNew { from { box-shadow: 0 0 0 3px rgba(37, 125, 224, .45); } to { box-shadow: 0 0 0 3px rgba(37, 125, 224, 0); } }
+.pf-item-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.pf-item-number { padding: 3px 9px; border-radius: 999px; background: #1a2346; color: #fff; font-size: 11.5px; font-weight: 600; }
+.pf-item-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #191919; font-size: 14px; }
+.pf-item-tools { display: flex; gap: 6px; flex: none; }
+
+.pf-car-photos { display: grid; grid-template-columns: 1.6fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.pf-photo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pf-photo-frame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 1px dashed #cfd6e2; border-radius: 10px; background: #eef1f6; }
+.pf-photo-main .pf-photo-frame { aspect-ratio: 16 / 10; }
+.pf-photo-frame img { width: 100%; height: 100%; object-fit: cover; }
+.pf-photo-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: #8a94a6; font-size: 12.5px; }
+.pf-photo-empty i { font-size: 22px; }
+.pf-photo-label { position: absolute; left: 8px; bottom: 8px; padding: 2px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #191919; font-size: 11.5px; font-weight: 600; }
+.pf-photo-actions { display: flex; align-items: center; gap: 6px; }
+.pf-photo-actions label { position: relative; overflow: hidden; cursor: pointer; }
+.pf-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.pf-photo-actions .pf-file:focus-visible + * , .pf-photo-actions label:focus-within { outline: 2px solid #257de0; outline-offset: 2px; }
+
+.pf-feed-body { display: flex; gap: 16px; align-items: flex-start; }
+.pf-feed-body .pf-photo { width: 180px; flex: none; }
+.pf-feed-body .pf-photo-frame { aspect-ratio: 1 / 1; background: #fff; }
+.pf-feed-body .pf-photo-frame img { object-fit: contain; }
+.pf-empty { margin: 0; padding: 18px; border: 1px dashed #cfd6e2; border-radius: 10px; text-align: center; }
+
+.pf-logo-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.pf-logo-preview { display: inline-flex; align-items: center; gap: 12px; padding: 14px 18px; border-radius: 12px; background: #0b0b0c; }
+.pf-logo-tile { display: inline-block; width: 46px; height: 46px; overflow: hidden; border-radius: 11px; background: #fff; }
+.pf-logo-tile img { width: 100%; height: 100%; object-fit: contain; transform-origin: center; }
+.pf-logo-name { color: #fff; font-size: 15px; font-weight: 600; }
+
+.pf-save-bar {
+  position: sticky; bottom: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 -4px 12px; padding: 12px 16px;
+  border: 1px solid #e6eaf0; border-radius: 12px;
+  background: rgba(255, 255, 255, .96); box-shadow: 0 -6px 18px -10px rgba(16, 24, 40, .25);
+}
+
+@media (max-width: 767.98px) {
+  .pf-car-photos { grid-template-columns: 1fr 1fr; }
+  .pf-car-photos .pf-photo-main { grid-column: 1 / -1; }
+  .pf-feed-body { flex-direction: column; }
+  .pf-feed-body .pf-photo { width: 100%; max-width: 220px; }
+  .pf-item-head { flex-wrap: wrap; }
+  .pf-card-head { flex-direction: column; align-items: flex-start; }
+}

@@ -1,0 +1,27 @@
+namespace DBLayer.Entities;
+
+public sealed record ItemEntity(
+    int ItemId,
+    string Name,
+    string? Description,
+    string? Category,
+    string? Hsn,
+    string PrimaryUnit,
+    string? SecondaryUnit,
+    decimal? ConversionFactor,
+    int? TaxRateId,
+    string? TaxLabel,
+    decimal PurchaseRate,
+    decimal SaleRate,
+    decimal OpeningStock,
+    decimal ReorderLevel,
+    bool IsActive,
+    decimal CurrentStock,
+    string ItemType = "PRODUCT",
+    int? CategoryId = null,
+    int? SubcategoryId = null,
+    string? Alias = null,
+    decimal OpeningRate = 0,
+    string? Taxability = "TAXABLE",
+    string? SaleRateUnit = null,
+    string? PurchaseRateUnit = null);

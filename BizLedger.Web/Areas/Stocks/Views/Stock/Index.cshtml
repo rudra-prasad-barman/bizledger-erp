@@ -1,0 +1,84 @@
+@model BizLayer.ViewModel.Stocks.StockEntryListViewModel
+@{
+    ViewData["Title"] = "Stock Journal Register";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h4 mb-1">Stock Journal Register</h1>
+        <p class="text-muted mb-0">Review posted stock IN and OUT entries.</p>
+    </div>
+    @if (permissions?.CanAdd == true)
+    {
+        <a class="btn btn-primary" href="/Stocks/Stock/Entry">Stock Journal</a>
+    }
+</div>
+
+<form method="get" action="/Stocks/Stock/Index" class="card card-body shadow-sm border-0 mb-4">
+    <div class="row  align-items-end">
+        <div class="col-sm-6 col-lg-3">
+            @if (branchContext is not null)
+            {
+                @await Html.PartialAsync("_BranchSelector", branchContext)
+            }
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="stockFrom">From date</label>
+            <input class="form-control" id="stockFrom" name="from" type="date" value="@Model.From?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="stockTo">To date</label>
+            <input class="form-control" id="stockTo" name="to" type="date" value="@Model.To?.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label class="form-label" for="stockType">Type</label>
+            <select class="form-control" id="stockType" name="type">
+                <option value="">All types</option>
+                <option value="IN" selected="@(Model.Type == "IN")">IN</option>
+                <option value="OUT" selected="@(Model.Type == "OUT")">OUT</option>
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-3 d-flex">
+            <button class="btn btn-primary mr-2" type="submit">Filter</button>
+            <a class="btn btn-outline-secondary" href="/Stocks/Stock/Index">Clear</a>
+        </div>
+    </div>
+</form>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Date</th><th>Item</th><th>Movement</th><th>Voucher No.</th><th class="text-right">In</th><th class="text-right">Out</th><th class="text-right">Value</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var entry in Model.Entries)
+            {
+                <tr>
+                    <td>@entry.Date.ToString("dd-MMM-yyyy")</td>
+                    <td>
+                        <ul class="list-unstyled mb-0">
+                        @foreach (var line in entry.Lines)
+                        {
+                            <li>@line.ItemName <span class="text-muted">(@line.Quantity.ToString("0.###") @line.Unit × @line.Rate.ToString("0.00"))</span></li>
+                        }
+                        </ul>
+                    </td>
+                    <td>@(entry.Type == "IN" ? "Stock IN" : "Stock OUT")</td>
+                    <td class="font-weight-bold">@entry.Number</td>
+                    <td class="text-right">@(entry.Type == "IN" ? entry.Lines.Sum(line => line.Quantity).ToString("0.###") : "0.000")</td>
+                    <td class="text-right">@(entry.Type == "OUT" ? entry.Lines.Sum(line => line.Quantity).ToString("0.###") : "0.000")</td>
+                    <td class="text-right">@entry.Lines.Sum(line => line.Quantity*line.Rate).ToString("0.00")</td>
+                </tr>
+            }
+            @if (Model.Entries.Count == 0)
+            {
+                <tr><td class="text-center text-muted py-4" colspan="7">No stock entries match these filters.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="card-footer bg-white text-muted">@Model.Entries.Count entries</div>
+</div>

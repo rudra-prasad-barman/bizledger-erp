@@ -1,0 +1,21 @@
+@model BizLayer.AppModel.DistributorInfo
+@{
+    ViewData["Title"] = "Edit Distributor";
+}
+<form asp-action="Edit" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="CustomerId" value="@Model.CustomerId" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Edit Distributor</h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+    <div class="card-body">
+        <partial name="_DistributorForm" model="Model" />
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button class="btn btn-primary">Update Distributor</button>
+    </div>
+</form>
+@section Scripts {
+    <script src="~/scripts/distributor/distributor.js" asp-append-version="true"></script>
+}

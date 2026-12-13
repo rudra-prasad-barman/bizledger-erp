@@ -1,0 +1,135 @@
+@model BizLayer.ViewModel.UnitPageViewModel
+@{
+    ViewData["Title"] = "Unit Master";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h4 mb-1">Unit Master</h1>
+        <p class="text-muted mb-0">Manage units used by company products and stock records.</p>
+    </div>
+    @if (canAdd)
+    {
+        <a class="btn btn-primary" href="#unitForm">Add unit</a>
+    }
+</div>
+
+@if (canAdd || canUpdate)
+{
+    <section class="card shadow-sm border-0 mb-4" id="unitForm">
+        <div class="card-header bg-white"><h2 class="h6 mb-0" id="unitFormTitle">Add unit</h2></div>
+        <div class="card-body">
+            <form action="/Item/Unit/Save" method="post" data-erp-ajax data-refresh-on-success id="unitFormElement">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="UnitId" id="unitId" value="0" />
+                <div class="row">
+                    <div class="form-group col-12 col-md-6">
+                        <label for="unitName">Name <span class="text-danger">*</span></label>
+                        <input class="form-control" id="unitName" name="Name" maxlength="50" required />
+                    </div>
+                    <div class="form-group col-12 col-md-6">
+                        <label for="unitSymbol">Symbol <span class="text-danger">*</span></label>
+                        <input class="form-control" id="unitSymbol" name="Symbol" maxlength="20" required />
+                    </div>
+                    <div class="form-group col-12 col-md-6">
+                        <label for="unitUqcCode">UQC code</label>
+                        <input class="form-control" id="unitUqcCode" name="UqcCode" maxlength="15" />
+                    </div>
+                    <div class="form-group col-12 col-md-6">
+                        <label for="unitDecimalPlaces">Decimal places</label>
+                        <select class="form-control" id="unitDecimalPlaces" name="DecimalPlaces">
+                            @for (short places = 0; places <= 3; places++)
+                            {
+                                <option value="@places" selected="@(places == 2)">@places</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" id="unitIsActive" type="checkbox" name="IsActive" value="true" checked />
+                            <input type="hidden" name="IsActive" value="false" />
+                            <label class="form-check-label" for="unitIsActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Save unit</button>
+                <button class="btn btn-outline-secondary d-none" id="unitCancelEdit" type="button">Cancel edit</button>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Units</h2>
+        <span class="badge badge-light">@Model.Units.Count records</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover mb-0">
+                <thead>
+                    <tr><th>Name</th><th>Symbol</th><th>UQC code</th><th>Decimal places</th><th>Status</th>@if (canUpdate){<th>Action</th>}</tr>
+                </thead>
+                <tbody>
+                @foreach (var unit in Model.Units)
+                {
+                    <tr>
+                        <td>@unit.Name</td>
+                        <td>@unit.Symbol</td>
+                        <td>@(unit.UqcCode ?? "—")</td>
+                        <td>@unit.DecimalPlaces</td>
+                        <td><span class="badge @(unit.IsActive ? "badge-success" : "badge-secondary")">@(unit.IsActive ? "Active" : "Inactive")</span></td>
+                        @if (canUpdate)
+                        {
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" type="button" data-unit-edit
+                                        data-id="@unit.UnitId" data-name="@unit.Name" data-symbol="@unit.Symbol"
+                                        data-uqc="@unit.UqcCode" data-decimal-places="@unit.DecimalPlaces"
+                                        data-active="@unit.IsActive.ToString().ToLowerInvariant()">Edit</button>
+                            </td>
+                        }
+                    </tr>
+                }
+                @if (Model.Units.Count == 0)
+                {
+                    <tr><td class="text-center text-muted py-4" colspan="@(canUpdate ? 6 : 5)">No units found.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@if (canAdd || canUpdate)
+{
+    <script>
+        (() => {
+            const form = document.getElementById("unitFormElement");
+            if (!form) return;
+            const cancel = document.getElementById("unitCancelEdit");
+            const reset = () => {
+                form.reset();
+                document.getElementById("unitId").value = "0";
+                document.getElementById("unitFormTitle").textContent = "Add unit";
+                cancel.classList.add("d-none");
+            };
+            document.querySelectorAll("[data-unit-edit]").forEach(button => {
+                button.addEventListener("click", () => {
+                    document.getElementById("unitId").value = button.dataset.id;
+                    document.getElementById("unitName").value = button.dataset.name;
+                    document.getElementById("unitSymbol").value = button.dataset.symbol;
+                    document.getElementById("unitUqcCode").value = button.dataset.uqc || "";
+                    document.getElementById("unitDecimalPlaces").value = button.dataset.decimalPlaces;
+                    document.getElementById("unitIsActive").checked = button.dataset.active === "true";
+                    document.getElementById("unitFormTitle").textContent = "Edit unit";
+                    cancel.classList.remove("d-none");
+                    form.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+            cancel.addEventListener("click", reset);
+        })();
+    </script>
+}

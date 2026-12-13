@@ -1,0 +1,48 @@
+@model IReadOnlyList<BizLayer.AppModel.PartnerInfo>
+@{
+    ViewData["Title"] = "Partners";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Partners</h1>
+        @if (permissions?.CanAdd == true)
+        {
+            <a asp-action="Create" class="btn btn-primary">Add Partner</a>
+        }
+    </div>
+    <div class="card-body">
+        <form method="get" class="row mb-3">
+            <div class="col-12 col-md-6 mb-2"><input class="form-control" name="search" placeholder="Code, name, mobile or ICard" /></div>
+            <div class="col-auto mb-2"><button class="btn btn-outline-primary">Search</button></div>
+        </form>
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped align-middle text-nowrap">
+        <thead><tr><th>Code</th><th>Name</th><th>Mobile</th><th>ICard No</th><th>Valid Till</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var partner in Model)
+        {
+            <tr>
+                <td>@partner.PartnerCode</td><td>@partner.PartnerName</td><td>@partner.MobileNo</td>
+                <td>@partner.ICardNo</td>
+                <td>@partner.ICardValidTill?.ToString("dd-MMM-yyyy")</td>
+                <td><span class="badge @(partner.IsActive ? "badge-success" : "badge-secondary")">@(partner.IsActive ? "Active" : "Inactive")</span></td>
+                <td class="text-nowrap">
+                    <a href="/Partner/Partner/ICard?id=@partner.PartnerId" class="btn btn-sm btn-outline-secondary mr-1 mb-1">ICard</a>
+                    @if (permissions?.CanUpdate == true)
+                    { <a asp-action="Edit" asp-route-id="@partner.PartnerId" class="btn btn-sm btn-warning mr-1 mb-1">Edit</a> }
+                    @if (permissions?.CanDelete == true && partner.IsActive)
+                    {
+                        <form asp-action="Deactivate" method="post" data-erp-ajax class="d-inline">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@partner.PartnerId" />
+                            <button class="btn btn-sm btn-danger mb-1" data-confirm="Deactivate this partner?">Deactivate</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+            </table>
+        </div>
+    </div>
+</section>

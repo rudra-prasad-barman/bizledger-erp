@@ -1,0 +1,44 @@
+@model IReadOnlyList<BizLedger.Web.ViewComponents.QuickActionsViewComponent.QuickActionItem>
+@{
+    var grouped = ViewData["Grouped"] as bool? ?? false;
+}
+@if (Model.Count == 0)
+{
+    <div class="@ViewData["ContainerClass"]">
+        <p class="text-muted mb-0">No quick actions are available for your current menu permissions.</p>
+    </div>
+}
+else if (grouped)
+{
+    <div class="dashboard-quick-groups">
+        @foreach (var group in Model.GroupBy(item => item.Group))
+        {
+            <div class="dashboard-quick-group">
+                <h3 class="dashboard-quick-group-title">@group.Key</h3>
+                <div class="@ViewData["ContainerClass"]">
+                    @foreach (var item in group)
+                    {
+                        <a class="@item.LinkClass" href="@item.Url" title="@item.Hint">
+                            <span class="dashboard-action-icon"><i class="@item.IconClass" aria-hidden="true"></i></span>
+                            <span class="dashboard-action-text">
+                                <span class="dashboard-action-label">@item.Label</span>
+                                <span class="dashboard-action-hint">@item.Hint</span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+}
+else
+{
+    <div class="@ViewData["ContainerClass"]">
+        @foreach (var item in Model)
+        {
+            <a class="@item.LinkClass" href="@item.Url" title="@item.Hint">
+                <i class="@item.IconClass @item.IconModifier" aria-hidden="true"></i><span>@item.Label</span>
+            </a>
+        }
+    </div>
+}

@@ -1,0 +1,55 @@
+@{
+    ViewData["Title"]="Parties";
+    var partyType=(string)ViewBag.PartyType;
+    var permissions=ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd=permissions?.CanAdd==true;
+    var canUpdate=permissions?.CanUpdate==true;
+    var canDelete=permissions?.CanDelete==true;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@(partyType == "VENDOR" ? "Vendors" : "Customers")</h1>
+        @if (canAdd)
+        {
+            <a class="btn btn-primary" asp-area="Parties" asp-controller="Party" asp-action="Create" asp-route-partyType="@partyType">Add party</a>
+        }
+    </div>
+    <div class="card-body">
+        <div class="btn-group mb-3" role="group" aria-label="Party type">
+            <a class="btn @(partyType == "CUSTOMER" ? "btn-primary" : "btn-outline-primary")" asp-area="Parties" asp-controller="Party" asp-action="Index" asp-route-partyType="CUSTOMER">Customers</a>
+            <a class="btn @(partyType == "VENDOR" ? "btn-primary" : "btn-outline-primary")" asp-area="Parties" asp-controller="Party" asp-action="Index" asp-route-partyType="VENDOR">Vendors</a>
+        </div>
+        <div class="table-responsive">
+            <table id="partyTable" class="table table-bordered table-striped align-middle text-nowrap">
+                <thead><tr><th>Name</th><th>Code</th><th>City</th><th>State</th><th>Mobile</th><th>Status</th><th>Actions</th></tr></thead>
+            </table>
+        </div>
+    </div>
+</section>
+@if(canDelete){
+<form id="deletePartyForm" asp-area="Parties" asp-controller="Party" asp-action="Delete" method="post" data-erp-ajax class="d-none">
+  @Html.AntiForgeryToken()
+  <input type="hidden" name="id" id="deletePartyId"/>
+  <input type="hidden" name="partyType" value="@partyType"/>
+</form>
+}
+@section Scripts{
+<script>
+const canUpdateParty=@canUpdate.ToString().ToLowerInvariant();
+const canDeleteParty=@canDelete.ToString().ToLowerInvariant();
+erpDataTable("#partyTable",{ajax:{url:"@Url.Action("Data","Party",new{area="Parties",partyType})",type:"POST",data:function(d){d.partyType="@partyType";}},columns:[
+{data:"name"},{data:"code"},{data:"city"},{data:"stateName"},{data:"mobile"},
+{data:"isActive",render:function(v){return v?"Active":"Inactive";}},
+{data:null,orderable:false,render:function(_,__,r){
+    let actions='<a class="btn btn-sm btn-outline-secondary me-1" href="@Url.Action("Details","Party",new{area="Parties"})/'+r.partyId+'?partyType=@partyType">Details</a>';
+    if(canUpdateParty) actions+='<a class="btn btn-sm btn-outline-primary me-1" href="@Url.Action("Edit","Party",new{area="Parties"})/'+r.partyId+'?partyType=@partyType">Edit</a>';
+    if(canDeleteParty&&r.isActive) actions+='<button type="button" class="btn btn-sm btn-outline-danger" data-delete-party="'+r.partyId+'">Delete</button>';
+    return actions;
+}}
+]});
+$(document).on("click","[data-delete-party]",function(){
+    $("#deletePartyId").val($(this).attr("data-delete-party"));
+    $("#deletePartyForm").trigger("submit");
+});
+</script>
+}

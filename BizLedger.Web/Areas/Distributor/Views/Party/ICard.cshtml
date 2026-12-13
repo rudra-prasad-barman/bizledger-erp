@@ -1,0 +1,54 @@
+@model BizLayer.AppModel.DistributorInfo?
+@{
+    ViewData["Title"] = "Distributor ICard";
+    var distributors = ViewBag.Distributors as IReadOnlyList<BizLayer.AppModel.DistributorInfo> ?? [];
+}
+<style>
+    @@media print { .no-print { display: none !important } body { background: #fff } }
+    .distributor-card { width: 360px; border: 1px solid #1b3c66; border-radius: 10px; padding: 18px; margin: 20px auto; }
+    .distributor-photo { width: 100px; height: 120px; object-fit: cover; border: 1px solid #ccc; }
+</style>
+<div class="no-print d-flex align-items-end mb-3">
+    <div class="mr-2">
+        <label class="form-label" for="icardDistributor">Distributor</label>
+        <select id="icardDistributor" class="form-control">
+            <option value="">Select distributor</option>
+            @foreach (var distributor in distributors)
+            {
+                <option value="@distributor.CustomerId" selected="@(Model?.CustomerId == distributor.CustomerId)">
+                    @distributor.Code - @distributor.Name
+                </option>
+            }
+        </select>
+    </div>
+    @if (Model is not null)
+    {
+        <button type="button" class="btn btn-primary" data-distributor-print>Print ICard</button>
+    }
+</div>
+@if (Model is not null)
+{
+    <div class="distributor-card">
+        <div class="text-center mb-2"><strong>DISTRIBUTOR IDENTIFICATION CARD</strong></div>
+        <div class="d-flex">
+            @if (!string.IsNullOrWhiteSpace(Model.PhotoPath))
+            {
+                <img class="distributor-photo mr-3" src="@Model.PhotoPath" alt="Distributor photo" />
+            }
+            else
+            {
+                <div class="distributor-photo mr-3 d-flex align-items-center justify-content-center text-muted">Photo</div>
+            }
+            <div>
+                <div><strong>@Model.Name</strong></div>
+                <div>Code: @Model.Code</div>
+                <div>ICard: @Model.ICardNo</div>
+                <div>Valid till: @Model.ICardValidTill?.ToString("dd-MMM-yyyy")</div>
+                <div>Mobile: @Model.Mobile</div>
+            </div>
+        </div>
+    </div>
+}
+@section Scripts {
+    <script src="~/scripts/distributor/distributor.js" asp-append-version="true"></script>
+}

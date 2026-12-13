@@ -1,0 +1,104 @@
+@using BizLayer.ViewModel
+@model LoginViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    Layout = "_LoginLayout";
+    ViewData["Title"] = "Login";
+    var selectedCompany = Model.Companies.FirstOrDefault(x => x.CompanyId == Model.CompanyId)
+        ?? Model.Companies.FirstOrDefault();
+    ViewData["LoginCompanyName"] = selectedCompany?.CompanyName ?? "BizLedger ERP";
+    ViewData["LoginLogoUrl"] = selectedCompany?.LogoUrl ?? "/img/default-logo.png";
+    ViewData["LoginBackgroundUrl"] = selectedCompany?.LoginBackgroundUrl ?? "/img/default-login-bg.png";
+    ViewData["LoginBackgroundOpacity"] = selectedCompany?.LoginBackgroundOpacity
+        .ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0.15";
+}
+
+<h1 class="login-title">Sign in</h1>
+<p class="login-intro">Access your company workspace.</p>
+@if (Configuration.GetValue<bool>("Demo:Enabled"))
+{
+    <div class="demo-login" role="note" style="border:1px solid #bfdbfe;background:#eff6ff;border-radius:12px;padding:.8rem .9rem;margin-bottom:1rem;font-size:.88rem;color:#1e3a8a">
+        <b>Live demo</b> · a fictional business with one year of sample data, reset every night.
+        <div style="display:flex;gap:.5rem;margin-top:.6rem;flex-wrap:wrap">
+            <button type="button" class="btn btn-sm btn-primary" data-demo-user="admin">Sign in as Admin</button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-demo-user="staff">Sign in as Staff (limited)</button>
+        </div>
+        <div style="margin-top:.5rem;font-size:.8rem;color:#475569">User <code>admin</code> or <code>staff</code> · password <code>Demo@1234</code> · <a href="/site/" target="_blank" rel="noopener">see the public website it powers ↗</a></div>
+    </div>
+}
+<form id="loginForm" action="@Url.Action("Login", "Account")" method="post">
+    @Html.AntiForgeryToken()
+    @if (Model.Companies.Count > 1)
+    {
+        <div class="erp-field">
+            <label for="companyId">Company</label>
+            <select class="form-control erp-input" id="companyId" name="companyId" required>
+                @foreach (var company in Model.Companies)
+                {
+                    if (company.CompanyId == selectedCompany?.CompanyId)
+                    {
+                        <option value="@company.CompanyId" selected
+                                data-logo="@company.LogoUrl"
+                                data-background="@company.LoginBackgroundUrl"
+                                data-opacity="@company.LoginBackgroundOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture)">@company.CompanyName</option>
+                    }
+                    else
+                    {
+                        <option value="@company.CompanyId"
+                                data-logo="@company.LogoUrl"
+                                data-background="@company.LoginBackgroundUrl"
+                                data-opacity="@company.LoginBackgroundOpacity.ToString(System.Globalization.CultureInfo.InvariantCulture)">@company.CompanyName</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+    else if (selectedCompany is not null)
+    {
+        <input type="hidden" name="companyId" value="@selectedCompany.CompanyId" />
+    }
+    <div class="erp-field">
+        <label for="userName">User name</label>
+        <input class="form-control erp-input" id="userName" name="userName" autocomplete="username" required />
+    </div>
+    <div class="erp-field">
+        <label for="password">Password</label>
+        <input class="form-control erp-input" type="password" id="password" name="password" autocomplete="current-password" required />
+    </div>
+    @if (Model.Companies.Count == 0)
+    {
+        <div class="alert alert-warning">No active companies are available for sign in.</div>
+        <button class="btn btn-primary w-100" type="submit" disabled>Sign in</button>
+    }
+    else
+    {
+        <button class="btn btn-primary w-100" type="submit">Sign in</button>
+    }
+</form>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll("[data-demo-user]").forEach((b) => b.addEventListener("click", () => {
+            document.getElementById("userName").value = b.dataset.demoUser;
+            document.getElementById("password").value = "Demo@1234";
+            document.getElementById("loginForm").requestSubmit();
+        }));
+    </script>
+    <script>
+        (() => {
+            const companySelect = document.getElementById("companyId");
+            const shell = document.querySelector(".login-shell");
+            const logo = document.querySelector(".login-logo");
+            const companyName = document.getElementById("loginCompanyName");
+            if (!companySelect) return;
+
+            companySelect.addEventListener("change", () => {
+                const option = companySelect.selectedOptions[0];
+                shell.style.backgroundImage = 'url("' + (option.dataset.background || "/img/default-login-bg.png") + '")';
+                shell.style.setProperty("--login-overlay-opacity", option.dataset.opacity || "0.15");
+                logo.src = option.dataset.logo || "/img/default-logo.png";
+                companyName.textContent = option.textContent.trim();
+            });
+        })();
+    </script>
+}

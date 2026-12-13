@@ -1,0 +1,106 @@
+@model BizLayer.ViewModel.Item.CompanyJarStockViewModel
+@{
+    ViewData["Title"] = "Company Jar Stock";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var recordedBalances = Model.Transactions
+        .GroupBy(row => row.ItemId)
+        .Select(group => new { Name = group.First().ItemName, Balance = group.First().Balance })
+        .ToList();
+    recordedBalances.AddRange(Model.Items
+        .Where(item => Model.Transactions.All(row => row.ItemId != item.Id))
+        .Select(item => new { Name = item.Name, Balance = 0m }));
+    var currentBalances = recordedBalances.OrderBy(item => item.Name).ToArray();
+}
+
+<div class="mb-4">
+    <h1 class="h4 mb-1">Company Jar Stock</h1>
+    <p class="text-muted mb-0">Record company jar movements and review the running balance.</p>
+</div>
+
+@if (canAdd)
+{
+    <section class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white"><h2 class="h6 mb-0">Record movement</h2></div>
+        <div class="card-body">
+            <form action="/Item/JarStock/Save" method="post" data-erp-ajax data-refresh-on-success>
+                @Html.AntiForgeryToken()
+                <div class="row  align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label" for="jarStockItem">Item <span class="text-danger">*</span></label>
+                        <select class="form-control" id="jarStockItem" name="itemId" required>
+                            <option value="">Select item</option>
+                            @foreach (var item in Model.Items){<option value="@item.Id">@item.Name</option>}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="jarStockDirection">Direction <span class="text-danger">*</span></label>
+                        <select class="form-control" id="jarStockDirection" name="direction" required>
+                            <option value="IN">In</option>
+                            <option value="OUT">Out</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="jarStockDate">Date <span class="text-danger">*</span></label>
+                        <input class="form-control" id="jarStockDate" name="date" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="jarStockQuantity">Quantity <span class="text-danger">*</span></label>
+                        <input class="form-control" id="jarStockQuantity" name="quantity" type="number" min="0.001" step="0.001" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="jarStockRemarks">Remarks</label>
+                        <input class="form-control" id="jarStockRemarks" name="remarks" maxlength="500" />
+                    </div>
+                </div>
+                <button class="btn btn-primary mt-3" type="submit">Save movement</button>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white"><h2 class="h6 mb-0">Current balances</h2></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Item</th><th class="text-right">Balance</th></tr></thead>
+            <tbody>
+            @foreach (var item in currentBalances)
+            {
+                <tr><td>@item.Name</td><td class="text-right">@item.Balance.ToString("0.###")</td></tr>
+            }
+            @if (currentBalances.Length == 0)
+            {
+                <tr><td class="text-center text-muted py-4" colspan="2">No active items available.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Movement history</h2>
+        <span class="badge badge-light">@Model.Transactions.Count transactions</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Date</th><th>Item</th><th class="text-right">In</th><th class="text-right">Out</th><th class="text-right">Balance</th><th>Remarks</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Transactions)
+            {
+                <tr>
+                    <td>@row.Date.ToString("dd-MMM-yyyy")</td><td>@row.ItemName</td>
+                    <td class="text-right">@((row.QuantityIn == 0 ? "" : row.QuantityIn.ToString("0.###")))</td>
+                    <td class="text-right">@((row.QuantityOut == 0 ? "" : row.QuantityOut.ToString("0.###")))</td>
+                    <td class="text-right font-weight-bold">@row.Balance.ToString("0.###")</td><td>@row.Remarks</td>
+                </tr>
+            }
+            @if (Model.Transactions.Count == 0)
+            {
+                <tr><td class="text-center text-muted py-4" colspan="6">No jar stock movements yet.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

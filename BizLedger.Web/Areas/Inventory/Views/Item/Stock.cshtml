@@ -1,0 +1,67 @@
+@using BizLayer.Helpers
+@using System.Globalization
+@{
+    ViewData["Title"]="Item Stock";
+    var item=(BizLayer.AppModel.ItemInfo)ViewBag.Item;
+    var rows=(IReadOnlyList<(DateTime Date,string? Voucher,string Type,decimal? InQty,decimal? OutQty,decimal Balance,decimal? Rate)>)ViewBag.Rows;
+    var stockMode=ViewBag.StockMode as string;
+    var permissions=ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var branchContext=ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+    var basePack=item.UnitPacks?.FirstOrDefault(pack=>pack.BaseQty==1m);
+    var baseUnit=basePack?.UnitSymbol ?? item.PrimaryUnit;
+}
+<section class="card mb-4">
+<div class="card-header d-flex justify-content-between align-items-center">
+    <h1 class="h2 mb-0">@item.Name</h1>
+    <a asp-area="Inventory" asp-controller="Item" asp-action="Index" asp-route-stockMode="@stockMode" class="btn btn-outline-secondary">Back to items</a>
+</div>
+<div class="card-body">
+    <p class="mb-0">Current stock: <strong>@item.CurrentStock.ToString("0.###", CultureInfo.InvariantCulture) @baseUnit</strong></p>
+    @if (item.UnitPacks?.Count > 0)
+    {
+        <p class="mb-0 text-muted">Pack: <strong>@UnitPackFormatter.Format(item.UnitPacks, item.CurrentStock)</strong></p>
+    }
+</div>
+</section>
+@if (branchContext is not null)
+{
+<form asp-area="Inventory" asp-controller="Item" asp-action="Stock" asp-route-id="@item.ItemId" asp-route-stockMode="@stockMode" method="get" class="card card-body mb-4">
+    <div class="row align-items-end">
+        <div class="col-md-6">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+        <div class="col-md-3"><button type="submit" class="btn btn-primary">Apply branch</button></div>
+    </div>
+</form>
+}
+<div class="row">
+@if(stockMode=="OPENING" && permissions?.CanUpdate==true)
+{
+<div class="col-md-6">
+<form asp-area="Inventory" asp-controller="Item" asp-action="SetOpening" asp-route-stockMode="OPENING" method="post" data-erp-ajax class="card card-body mb-3">
+@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@item.ItemId"/>
+<input type="hidden" name="bCode" value="@branchContext?.BCode"/>
+<h2 class="h5">Set opening stock</h2>
+<div class="row"><div class="col-md-4"><label class="form-label">As on</label><input class="erp-input w-100" type="date" name="asOn" value="@DateTime.Today.ToString("yyyy-MM-dd")" required/></div><div class="col-md-4"><label class="form-label">Quantity</label><input class="erp-input w-100" type="number" step="0.001" name="qty" required/></div><div class="col-md-4"><label class="form-label">Rate</label><input class="erp-input w-100" type="number" step="0.01" name="rate"/></div></div>
+<button class="btn btn-primary mt-3">Set opening stock</button>
+</form>
+</div>
+}
+@if(stockMode=="ADJUSTMENT" && permissions?.CanUpdate==true)
+{
+<div class="col-md-6">
+<form asp-area="Inventory" asp-controller="Item" asp-action="Adjust" asp-route-stockMode="ADJUSTMENT" method="post" data-erp-ajax class="card card-body mb-3">
+@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@item.ItemId"/>
+<input type="hidden" name="bCode" value="@branchContext?.BCode"/>
+<h2 class="h5">Adjust stock</h2>
+<div class="row"><div class="col-md-4"><label class="form-label">Date</label><input class="erp-input w-100" type="date" name="adjustDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" required/></div><div class="col-md-4"><label class="form-label">Quantity (+/-)</label><input class="erp-input w-100" type="number" step="0.001" name="qty" required/></div><div class="col-md-4"><label class="form-label">Rate</label><input class="erp-input w-100" type="number" step="0.01" name="rate"/></div></div>
+<button class="btn btn-primary mt-3">Apply adjustment</button>
+</form>
+</div>
+}
+</div>
+<section class="card">
+<div class="card-header"><h2 class="h5 mb-0">Stock register</h2></div>
+<div class="card-body"><div class="table-responsive">
+<table class="table table-striped"><thead><tr><th>Date</th><th>Voucher</th><th>Type</th><th>In</th><th>Out</th><th>Balance</th><th>Rate</th></tr></thead>
+<tbody>@foreach(var r in rows){<tr><td>@r.Date.ToString("yyyy-MM-dd")</td><td>@r.Voucher</td><td>@r.Type</td><td>@r.InQty</td><td>@r.OutQty</td><td>@r.Balance</td><td>@r.Rate</td></tr>}</tbody></table>
+</div></div>
+</section>

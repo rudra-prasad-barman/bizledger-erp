@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+*.user
+appsettings.Development.json
+App_Data/uploads/
+*.suo
+*.log
+*.bak
+DBScript/*.dump
+
+# Photos uploaded from Admin > Portfolio (per company, not source)
+BizLedger.Web/wwwroot/client/*/portfolio/
+BizLedger.Web/wwwroot/client/
+BizLedger.Web/keys/
+*.pfx
+.env
+!DBScript/demo/*.dump

@@ -1,0 +1,82 @@
+@model BizLayer.ViewModel.EditUserViewModel
+@{
+    ViewData["Title"] = "Edit User";
+}
+
+<form action="@Url.Action("Edit", "Users")" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="UserId" value="@Model.UserId" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Edit user</h1>
+        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+    <div class="card-body">
+    <div class="row">
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label">User name</label>
+            <input class="form-control" value="@Model.UserName" disabled />
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="FullName">Full name</label>
+            <input class="form-control" id="FullName" name="FullName" value="@Model.FullName" />
+            <span class="invalid-feedback" data-valmsg-for="FullName"></span>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="Role">Role</label>
+            <input class="form-control" id="Role" name="Role" value="@Model.Role" required />
+            <span class="invalid-feedback" data-valmsg-for="Role"></span>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="BranchId">Branch</label>
+            <select class="form-control" id="BranchId" name="BranchId">
+                <option value="">Not assigned</option>
+                @foreach (var branch in Model.Branches)
+                {
+                    <option value="@branch.Id" selected="@(Model.BranchId == branch.Id ? "selected" : null)">@branch.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="UserTypeId">User type</label>
+            <select class="form-control" id="UserTypeId" name="UserTypeId">
+                <option value="">Not assigned</option>
+                @foreach (var userType in Model.UserTypes)
+                {
+                    <option value="@userType.Id" selected="@(Model.UserTypeId == userType.Id ? "selected" : null)">@userType.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="DesignationId">Designation</label>
+            <select class="form-control" id="DesignationId" name="DesignationId">
+                <option value="">Not assigned</option>
+                @foreach (var designation in Model.Designations)
+                {
+                    <option value="@designation.Id" selected="@(Model.DesignationId == designation.Id ? "selected" : null)">@designation.Name</option>
+                }
+            </select>
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="Rank">Rank</label>
+            <input class="form-control" type="number" id="Rank" name="Rank" value="@Model.Rank" min="0" />
+        </div>
+        <div class="form-group col-12 col-md-6">
+            <label class="form-label" for="Password">New password (optional)</label>
+            <input class="form-control" type="password" id="Password" name="Password" minlength="8" />
+        </div>
+        <div class="col-12 mb-3">
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="IsActive" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") />
+                <label class="form-check-label" for="IsActive">Active</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" id="IsLocked" name="IsLocked" value="true" @(Model.IsLocked ? "checked" : "") />
+                <label class="form-check-label" for="IsLocked">Locked</label>
+            </div>
+        </div>
+    </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Save user</button>
+    </div>
+</form>

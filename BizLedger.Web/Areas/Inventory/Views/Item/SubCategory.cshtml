@@ -1,0 +1,85 @@
+@model BizLayer.ViewModel.Item.SubcategoryMasterViewModel
+@{
+    ViewData["Title"] = "Stock Sub Group";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+}
+
+<div class="mb-4">
+    <h1 class="h4 mb-1">Stock Sub Group</h1>
+    <p class="text-muted mb-0">Each subcategory is assigned to one company category.</p>
+</div>
+
+@if (canAdd || canUpdate)
+{
+    <section class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white"><h2 class="h6 mb-0" id="itemSubcategoryFormTitle">Add Stock Sub Group</h2></div>
+        <div class="card-body">
+            <form action="/Item/SubCategory/Save" method="post" data-erp-ajax data-refresh-on-success id="itemSubcategoryForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="itemSubcategoryId" />
+                <div class="row  align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label" for="itemSubcategoryName">Name <span class="text-danger">*</span></label>
+                        <input class="form-control" id="itemSubcategoryName" name="name" maxlength="100" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="itemSubcategoryCategory">Under <span class="text-danger">*</span></label>
+                        <select class="form-control" id="itemSubcategoryCategory" name="categoryId" required>
+                            <option value="">Select category</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Id">@category.Name</option>
+                            }
+                        </select>
+                    </div>
+                    <input type="hidden" name="isActive" value="true" />
+                    <div class="col-md-2 d-flex">
+                        <button class="btn btn-primary mr-2" type="submit">Save</button>
+                        <button class="btn btn-outline-secondary d-none" id="itemSubcategoryCancelEdit" type="button">Cancel</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Subcategory list</h2>
+        <span class="badge badge-light">@Model.Items.Count records</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Category</th><th>Subcategory</th><th>Status</th>@if (canUpdate){<th class="text-right">Action</th>}</tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.CategoryName</td>
+                    <td>@item.Name</td>
+                    <td><span class="badge @(item.IsActive ? "badge-success" : "badge-secondary")">@(item.IsActive ? "Active" : "Inactive")</span></td>
+                    @if (canUpdate)
+                    {
+                        <td class="text-right">
+                            <button class="btn btn-sm btn-outline-primary" type="button"
+                                    data-item-subcategory-edit data-id="@item.Id" data-name="@item.Name"
+                                    data-category-id="@item.CategoryId"
+                                    data-active="@item.IsActive.ToString().ToLowerInvariant()">Edit</button>
+                        </td>
+                    }
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td class="text-center text-muted py-4" colspan="@(canUpdate ? 4 : 3)">No subcategories yet.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/scripts/item/item-master.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,82 @@
+@{
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+    var canDelete = permissions?.CanDelete == true;
+    var stockMode = ViewBag.StockMode as string ?? "";
+    var itemType = ViewBag.ItemType as string ?? "";
+    var itemTitle = itemType == "RAW_MATERIAL" ? "Raw Materials" : "Products";
+    var title = stockMode == "OPENING" ? "Opening Stock"
+        : stockMode == "ADJUSTMENT" ? "Stock Adjustment"
+        : itemType == "" ? "Items" : itemTitle;
+    ViewData["Title"] = title;
+}
+
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@title</h1>
+        @if (stockMode == "" && canAdd)
+        {
+            <a asp-area="Inventory" asp-controller="Item" asp-action="Create" asp-route-itemType="@(itemType == "" ? "PRODUCT" : itemType)" class="btn btn-primary">
+                Add @(itemType == "RAW_MATERIAL" ? "raw material" : "product")
+            </a>
+        }
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table id="itemTable" class="table table-bordered table-striped align-middle text-nowrap mb-0">
+                <thead><tr><th>Name</th><th>Category</th><th>HSN</th><th>Unit</th><th>Purchase</th><th>Sale</th><th>Current</th><th>Reorder</th><th>Status</th><th>Actions</th></tr></thead>
+            </table>
+        </div>
+    </div>
+</section>
+
+@if (canDelete)
+{
+    <form id="deleteItemForm" asp-area="Inventory" asp-controller="Item" asp-action="Delete" method="post" data-erp-ajax class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteItemId" />
+        <input type="hidden" name="itemType" id="deleteItemType" />
+    </form>
+}
+
+@section Scripts {
+    <script>
+        const canUpdateItem = @canUpdate.ToString().ToLowerInvariant();
+        const canDeleteItem = @canDelete.ToString().ToLowerInvariant();
+        const stockMode = "@stockMode";
+        const itemType = "@itemType";
+        const dataUrl = "@Url.Action("Data", "Item", new { area = "Inventory", stockMode, itemType })";
+        erpDataTable("#itemTable", {
+            ajax: { url: dataUrl, type: "POST" },
+            columns: [
+                { data: "name" }, { data: "category" }, { data: "hsn" }, { data: "primaryUnit" },
+                { data: "purchaseRate" }, { data: "saleRate" }, { data: "currentStock" }, { data: "reorderLevel" },
+                { data: "isActive", render: function (value) { return value ? "Active" : "Inactive"; } },
+                {
+                    data: null, orderable: false, render: function (_, __, row) {
+                        const type = row.itemType;
+                        const typeQuery = "?itemType=" + encodeURIComponent(type);
+                        let actions = '<a class="btn btn-sm btn-outline-secondary me-1" href="@Url.Action("Details", "Item", new { area = "Inventory" })/' + row.itemId + typeQuery + '">Details</a>';
+                        if (canUpdateItem && stockMode === "") {
+                            actions += '<a class="btn btn-sm btn-outline-primary me-1" href="@Url.Action("Edit", "Item", new { area = "Inventory" })/' + row.itemId + typeQuery + '">Edit</a>';
+                        }
+                        if (stockMode !== "") {
+                            actions += '<a class="btn btn-sm btn-outline-secondary me-1" href="@Url.Action("Stock", "Item", new { area = "Inventory" })/' + row.itemId + '?stockMode=' + encodeURIComponent(stockMode) + '&itemType=' + encodeURIComponent(type) + '">Select item</a>';
+                        }
+                        if (canDeleteItem && row.isActive) {
+                            actions += '<button type="button" class="btn btn-sm btn-outline-danger" data-delete-item="' + row.itemId + '" data-item-type="' + type + '">Delete</button>';
+                        }
+                        return actions;
+                    }
+                }
+            ]
+        });
+
+        $(document).on("click", "[data-delete-item]", function () {
+            $("#deleteItemId").val($(this).attr("data-delete-item"));
+            $("#deleteItemType").val($(this).attr("data-item-type"));
+            $("#deleteItemForm").trigger("submit");
+        });
+    </script>
+}

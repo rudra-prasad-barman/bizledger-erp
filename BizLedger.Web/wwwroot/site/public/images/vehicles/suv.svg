@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="SUV illustration">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7ea"/><stop offset="1" stop-color="#f3e3c7"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f766e"/><stop offset="1" stop-color="#115e59"/></linearGradient>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <ellipse cx="320" cy="318" rx="250" ry="16" fill="#000" opacity=".12"/>
+  <path d="M80 288 L80 214 Q84 196 104 192 L170 184 L220 120 Q228 110 244 110 L460 110 Q478 110 488 124 L528 186 Q560 192 562 214 L562 288 Z" fill="url(#b)"/>
+  <path d="M232 128 L296 128 L296 184 L188 184 Z M308 128 L392 128 L392 184 L308 184 Z M404 128 L456 128 Q466 128 472 138 L500 184 L404 184 Z" fill="#cfe6f5" stroke="#1f2937" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="80" y="262" width="480" height="8" rx="4" fill="#1f2937" opacity=".25"/>
+  <g><circle cx="175" cy="300" r="34" fill="#1f2937"/><circle cx="175" cy="300" r="15" fill="#cbd5e1"/>
+     <circle cx="470" cy="300" r="34" fill="#1f2937"/><circle cx="470" cy="300" r="15" fill="#cbd5e1"/></g>
+  <rect x="540" y="232" width="22" height="10" rx="4" fill="#fde68a"/><rect x="80" y="236" width="16" height="10" rx="4" fill="#ef4444"/>
+</svg>

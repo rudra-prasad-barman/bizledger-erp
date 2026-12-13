@@ -1,0 +1,425 @@
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["HideLayoutPageHeader"] = true;
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var financialYearStart = new DateOnly(today.Month >= 4 ? today.Year : today.Year - 1, 4, 1);
+    var branchContext = ViewData["BranchContext"] as BizLayer.AppModel.BranchContextInfo
+        ?? new BizLayer.AppModel.BranchContextInfo(
+            false, null, null, "Not assigned", Array.Empty<BizLayer.AppModel.BranchOptionInfo>());
+    var hour = DateTime.Now.Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    var userName = User.Identity?.Name;
+    var menuPermissions = ViewData["MenuPermissions"] as IReadOnlyList<BizLayer.AppModel.MenuPermissionInfo>
+        ?? Array.Empty<BizLayer.AppModel.MenuPermissionInfo>();
+    // A card links to its page only when the user can open that page (locked menus are not in the list).
+    string? LinkIf(string url, params string[] menuNames) => menuPermissions.Any(permission =>
+        permission.CanView && menuNames.Any(name =>
+            string.Equals(permission.MenuName, name, StringComparison.OrdinalIgnoreCase))) ? url : null;
+}
+@* Every section below starts hidden and is shown by dashboard.js only when the server sends its data.
+   The server sends a section only when the user can open its menu, so a locked menu (tbl_manu.islock)
+   removes its cards, charts and quick actions from this page. *@
+<div id="dashboardRoot"
+     class="dashboard-page"
+     data-data-url="@Url.Action("DashboardData", "Home")"
+     data-report-url="@Url.Action("Index", "Reports", new { area = "Reports" })"
+     data-bill-url="@Url.Action("Index", "Bill", new { area = "Billing" })"
+     data-voucher-url="@Url.Action("Index", "Voucher", new { area = "Accounting" })"
+     data-as-on="@today.ToString("yyyy-MM-dd")"
+     data-financial-year-start="@financialYearStart.ToString("yyyy-MM-dd")"
+     data-default-range="@(Configuration["Dashboard:DefaultRange"] ?? "THIS_MONTH")">
+
+    <header class="dash-header">
+        <div>
+            <p class="dash-greeting">@greeting@(string.IsNullOrWhiteSpace(userName) ? "" : $", {userName}")</p>
+            <h1 class="dash-title">Your business today</h1>
+            <p class="dash-subtitle">A simple picture of sales, profit, stock and money. Point to any chart for exact amounts.</p>
+        </div>
+        <div class="dash-header-chips">
+            <span class="dash-chip"><i class="bi bi-diagram-3" aria-hidden="true"></i>@branchContext.BranchName</span>
+            <span class="dash-chip dash-chip-strong"><i class="bi bi-calendar3" aria-hidden="true"></i><span id="dashboardRangeLabel" aria-live="polite">Loading...</span></span>
+        </div>
+    </header>
+
+    <section class="card dashboard-filter-card">
+        <form id="dashboardFilter" class="dashboard-filter" data-erp-no-spinner novalidate>
+            <div class="dashboard-filter-field">
+                <label for="dashboardBranch">Branch</label>
+                <select id="dashboardBranch" class="form-control" @(branchContext.CanSelectBranch ? null : "disabled")>
+                    @foreach (var branch in branchContext.Branches)
+                    {
+                        <option value="@branch.BCode" selected="@(branchContext.BCode == branch.BCode ? "selected" : null)">@branch.Name</option>
+                    }
+                </select>
+            </div>
+            <div id="dashboardCustomDates" class="dashboard-custom-dates">
+                <div class="dashboard-filter-field">
+                    <label for="dashboardFrom">From</label>
+                    <input id="dashboardFrom" type="date" class="form-control" />
+                </div>
+                <div class="dashboard-filter-field">
+                    <label for="dashboardTo">To</label>
+                    <input id="dashboardTo" type="date" class="form-control" />
+                </div>
+                <button type="submit" class="btn btn-primary" id="bDate"><i class="bi bi-search mr-1" aria-hidden="true"></i>Show</button>
+            </div>
+            <select id="dashboardRange" class="dashboard-range-state" aria-hidden="true" tabindex="-1">
+                <option value="TODAY">Today</option>
+                <option value="YESTERDAY">Yesterday</option>
+                <option value="LAST_7_DAYS">Last 7 days</option>
+                <option value="LAST_30_DAYS">Last 30 days</option>
+                <option value="THIS_MONTH">This month</option>
+                <option value="THIS_FINANCIAL_YEAR">This financial year</option>
+                <option value="CUSTOM">Custom range</option>
+            </select>
+            <span class="dashboard-filter-spacer"></span>
+            <div class="dash-range-buttons" role="group" aria-label="Quick date ranges">
+                <button type="button" class="dash-range-btn" id="bToday" data-range="TODAY">Today</button>
+                <button type="button" class="dash-range-btn" id="bWeek" data-range="LAST_7_DAYS">Last 7 days</button>
+                <button type="button" class="dash-range-btn" id="bMonth" data-range="THIS_MONTH">This month</button>
+                <button type="button" class="dash-range-btn" id="bTill" data-range="TILL_DATE">Year till today</button>
+            </div>
+        </form>
+    </section>
+
+    @* Jump links: each one scrolls to its section and opens it; links for hidden sections are hidden by dashboard.js *@
+    <nav class="dash-jump" id="dashJump" aria-label="Dashboard sections">
+        <ul class="dash-jump-list">
+            <li><a class="dash-jump-link" href="#dashSummary" data-target="dashSummary"><i class="bi bi-cash-stack" aria-hidden="true"></i><span>Profit &amp; money</span></a></li>
+            <li><a class="dash-jump-link" href="#profitBridgePanel" data-target="profitBridgePanel"><i class="bi bi-clipboard-data" aria-hidden="true"></i><span>Profit steps</span></a></li>
+            <li><a class="dash-jump-link" href="#quickActionsPanel" data-target="quickActionsPanel"><i class="bi bi-lightning-charge" aria-hidden="true"></i><span>Quick actions</span></a></li>
+            <li><a class="dash-jump-link" href="#productPanel" data-target="productPanel"><i class="bi bi-trophy" aria-hidden="true"></i><span>Products</span></a></li>
+            <li><a class="dash-jump-link" href="#stockPanel" data-target="stockPanel"><i class="bi bi-building" aria-hidden="true"></i><span>Stock</span></a></li>
+            <li><a class="dash-jump-link" href="#salesPurchasePanel" data-target="salesPurchasePanel"><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span>Sales &amp; purchases</span></a></li>
+            <li><a class="dash-jump-link" href="#categorySalesPanel" data-target="categorySalesPanel"><i class="bi bi-tags" aria-hidden="true"></i><span>Categories</span></a></li>
+            <li><a class="dash-jump-link" href="#profitTrendPanel" data-target="profitTrendPanel"><i class="bi bi-graph-up" aria-hidden="true"></i><span>Profit trend</span></a></li>
+            <li><a class="dash-jump-link" href="#bankPanel" data-target="bankPanel"><i class="bi bi-bank" aria-hidden="true"></i><span>Banks</span></a></li>
+            <li><a class="dash-jump-link" href="#recentPanel" data-target="recentPanel"><i class="bi bi-clock-history" aria-hidden="true"></i><span>Latest entries</span></a></li>
+        </ul>
+    </nav>
+
+    <div id="dashboardError" class="alert alert-danger dashboard-error" role="alert" hidden></div>
+    <div id="dashboardStatus" class="visually-hidden" role="status" aria-live="polite"></div>
+
+    @* 1. Profit or loss in plain words, and the main money tiles *@
+    <section id="dashSummary" class="dash-summary dash-target" aria-label="Profit and money">
+        <article id="profitVerdict" class="dash-verdict" hidden>
+            <div class="dash-verdict-top">
+                <span class="dash-verdict-icon" id="profitVerdictIcon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></span>
+                <span class="dash-verdict-badge" id="profitVerdictBadge">Profit</span>
+            </div>
+            <p class="dash-verdict-lead" id="profitVerdictLead">In this period you made a profit of</p>
+            <p class="dash-verdict-amount" id="profitVerdictAmount">—</p>
+            <p class="dash-verdict-text" id="profitVerdictText"></p>
+            <div class="dash-verdict-formula" id="profitVerdictFormula"></div>
+            <a class="dash-verdict-link" href="@LinkIf("/Reports/Reports/Index?ReportType=profit-loss", "Profit & Loss", "Profit And Loss")" id="profitVerdictLink">
+                See full Profit &amp; Loss <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </article>
+
+        <div class="dash-tiles" id="moneyTiles">
+            <a class="dash-tile dash-tile-blue" id="tileSales" href="@LinkIf("/Billing/Bill/Index?billType=SALE", "Sale Register", "Sales Register")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-cart-plus" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">Sales</span>
+                <span class="dash-tile-value" data-field="sales">—</span>
+                <span class="dash-tile-hint" data-hint="sales">Money from items sold</span>
+            </a>
+            <a class="dash-tile dash-tile-orange" id="tilePurchases" href="@LinkIf("/Billing/Bill/Index?billType=PURCHASE", "Purchase Register")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-cart3" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">Purchases</span>
+                <span class="dash-tile-value" data-field="purchases">—</span>
+                <span class="dash-tile-hint" data-hint="purchases">Money spent buying goods</span>
+            </a>
+            <a class="dash-tile dash-tile-red" id="tileExpenses" href="@LinkIf("/Expenses/Expense/Index", "Expenses")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-receipt" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">Running expenses</span>
+                <span class="dash-tile-value" data-field="expenses">—</span>
+                <span class="dash-tile-hint">Rent, salary, electricity...</span>
+            </a>
+            <a class="dash-tile dash-tile-teal" id="tileCash" href="@LinkIf("/Reports/Reports/Index?ReportType=cash-book", "Cash Book")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">Cash &amp; bank now</span>
+                <span class="dash-tile-value" data-field="cashBank">—</span>
+                <span class="dash-tile-hint">Money you have today</span>
+            </a>
+            <a class="dash-tile dash-tile-green" id="tileReceivables" href="@LinkIf("/Customer/Udhar/Index", "Customer Udhar - Money to Receive")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-cash-coin" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">Customers owe you</span>
+                <span class="dash-tile-value" data-field="receivables">—</span>
+                <span class="dash-tile-hint">Udhar to collect</span>
+            </a>
+            <a class="dash-tile dash-tile-violet" id="tilePayables" href="@LinkIf("/Vendor/Udhar/Index", "Vendor Udhar - Money to Pay")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-receipt-cutoff" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">You owe vendors</span>
+                <span class="dash-tile-value" data-field="payables">—</span>
+                <span class="dash-tile-hint">Udhar to pay</span>
+            </a>
+            <a class="dash-tile dash-tile-navy" id="tileStockValue" href="@LinkIf("/Stocks/Stock/Index", "Stock Register", "Stock Journal Register")" hidden>
+                <span class="dash-tile-icon"><i class="bi bi-boxes" aria-hidden="true"></i></span>
+                <span class="dash-tile-label">Stock value</span>
+                <span class="dash-tile-value" data-field="stockValue">—</span>
+                <span class="dash-tile-hint">Goods in your shop at cost</span>
+            </a>
+        </div>
+    </section>
+
+    @* 2. People and bill counts (each card is shown only when its menu is open to the user) *@
+    <section class="dashboard-kpi-grid" aria-label="Company counts">
+        <a class="dashboard-kpi-card" href="@LinkIf("/Partner/Partner/Index", "Add / Manage Partners", "Add Partner")" hidden>
+            <span class="dashboard-kpi-icon"><i class="bi bi-people" aria-hidden="true"></i></span>
+            <span class="dashboard-kpi-value" id="countPartners">—</span>
+            <span class="dashboard-kpi-label">Partners</span>
+        </a>
+        <a class="dashboard-kpi-card" href="@LinkIf("/Distributor/Party/Index", "Add / Manage Distributors", "Add Distributor")" hidden>
+            <span class="dashboard-kpi-icon"><i class="bi bi-truck" aria-hidden="true"></i></span>
+            <span class="dashboard-kpi-value" id="countDistributors">—</span>
+            <span class="dashboard-kpi-label">Distributors</span>
+        </a>
+        <a class="dashboard-kpi-card" href="@LinkIf("/Vendor/Party/Index", "Add / Manage Vendors", "Add Vendor")" hidden>
+            <span class="dashboard-kpi-icon"><i class="bi bi-shop" aria-hidden="true"></i></span>
+            <span class="dashboard-kpi-value" id="countVendors">—</span>
+            <span class="dashboard-kpi-label">Vendors</span>
+        </a>
+        <a class="dashboard-kpi-card" href="@LinkIf("/HRM/Employee/Index", "Employee Registration")" hidden>
+            <span class="dashboard-kpi-icon"><i class="bi bi-person-badge" aria-hidden="true"></i></span>
+            <span class="dashboard-kpi-value" id="countEmployees">—</span>
+            <span class="dashboard-kpi-label">Employees</span>
+        </a>
+        <a class="dashboard-kpi-card" href="@LinkIf("/Billing/Bill/Index?billType=SALE", "Sale Register", "Sales Register")" hidden>
+            <span class="dashboard-kpi-icon"><i class="bi bi-file-earmark-text" aria-hidden="true"></i></span>
+            <span class="dashboard-kpi-value" id="countSales">—</span>
+            <span class="dashboard-kpi-label">Sale bills</span>
+        </a>
+        <a class="dashboard-kpi-card" href="@LinkIf("/Billing/Bill/Index?billType=PURCHASE", "Purchase Register")" hidden>
+            <span class="dashboard-kpi-icon"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></span>
+            <span class="dashboard-kpi-value" id="countPurchases">—</span>
+            <span class="dashboard-kpi-label">Purchase bills</span>
+        </a>
+    </section>
+
+    @* 3. How the profit was made + quick actions *@
+    <div class="dash-grid dash-grid-wide-left">
+        <section id="profitBridgePanel" class="card dashboard-panel" hidden>
+            <div class="card-header dashboard-panel-header">
+                <div>
+                    <h2 class="dash-panel-title"><i class="bi bi-clipboard-data" aria-hidden="true"></i>How your profit was made</h2>
+                    <span class="dashboard-panel-caption">Start with sales, add other income, take away the cost of goods sold and running expenses. What is left is your profit (or loss).</span>
+                </div>
+            </div>
+            <div class="card-body dashboard-chart-body">
+                <div class="dash-legend" aria-hidden="true">
+                    <span><i class="dash-swatch dash-swatch-in"></i>Money in</span>
+                    <span><i class="dash-swatch dash-swatch-out"></i>Money out</span>
+                    <span><i class="dash-swatch dash-swatch-result"></i>Profit / loss</span>
+                </div>
+                <div class="dashboard-chart-wrap dash-chart-tall">
+                    <canvas id="profitBridgeChart" role="img" aria-label="Profit made step by step"></canvas>
+                    <p class="dashboard-empty" id="profitBridgeEmpty" hidden>No sales or expenses in this period.</p>
+                </div>
+                <dl class="dash-mini-facts" id="profitFacts"></dl>
+            </div>
+        </section>
+
+        <section id="quickActionsPanel" class="card dashboard-panel dashboard-quick-actions">
+            <div class="card-header dashboard-panel-header">
+                <div>
+                    <h2 class="dash-panel-title"><i class="bi bi-lightning-charge" aria-hidden="true"></i>Quick actions</h2>
+                    <span class="dashboard-panel-caption">One click to the work you do every day</span>
+                </div>
+            </div>
+            <div class="card-body">
+                @await Component.InvokeAsync("QuickActions", new { containerClass = "dashboard-quick-action-grid" })
+            </div>
+        </section>
+    </div>
+
+    @* 4. Product-wise profit *@
+    <section id="productPanel" class="card dashboard-panel dash-section" hidden>
+        <div class="card-header dashboard-panel-header">
+            <div>
+                <h2 class="dash-panel-title"><i class="bi bi-trophy" aria-hidden="true"></i>Which products make you money?</h2>
+                <span class="dashboard-panel-caption">Profit per product = selling price (without GST, after returns) minus what those goods cost you. Running expenses are not taken out here.</span>
+            </div>
+            <div class="dash-segment" role="group" aria-label="Sort products">
+                <button type="button" class="active" data-product-sort="profit">By profit</button>
+                <button type="button" data-product-sort="sales">By sales</button>
+            </div>
+        </div>
+        <div class="card-body dash-split">
+            <div class="dashboard-chart-wrap dash-chart-products">
+                <canvas id="productProfitChart" role="img" aria-label="Profit by product"></canvas>
+                <p class="dashboard-empty" id="productProfitEmpty" hidden>No products were sold in this period.</p>
+            </div>
+            <div class="table-responsive dash-table-scroll">
+                <table class="table dashboard-table dash-table mb-0">
+                    <caption class="visually-hidden">Product-wise sales, cost and profit</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col" class="text-right">Sold</th>
+                            <th scope="col" class="text-right">Sales</th>
+                            <th scope="col" class="text-right">Cost</th>
+                            <th scope="col" class="text-right">Profit</th>
+                            <th scope="col" class="text-right">Margin</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    @* 5. Stock health (replaces the old low-stock-only table; all items, with low and out-of-stock flagged) *@
+    <section id="stockPanel" class="card dashboard-panel dash-section dashboard-inventory-panel" hidden>
+        <div class="card-header dashboard-panel-header">
+            <div>
+                <h2 class="dash-panel-title"><i class="bi bi-building" aria-hidden="true"></i>Stock health, product wise</h2>
+                <span class="dashboard-panel-caption">How much of each item is in your shop today, and what needs buying soon.</span>
+            </div>
+            @if (LinkIf("/Stocks/Stock/Index", "Stock Register", "Stock Journal Register") is { } stockUrl)
+            {
+                <a class="btn btn-sm btn-outline-primary" href="@stockUrl">Open stock register</a>
+            }
+        </div>
+        <div class="card-body">
+            <div class="dash-stock-summary">
+                <button type="button" class="dash-stock-card dash-stock-ok" data-stock-filter="OK">
+                    <i class="bi bi-check-circle" aria-hidden="true"></i>
+                    <span class="dash-stock-count" id="stockCountOk">0</span>
+                    <span class="dash-stock-label">In stock</span>
+                </button>
+                <button type="button" class="dash-stock-card dash-stock-low" data-stock-filter="LOW">
+                    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                    <span class="dash-stock-count" id="stockCountLow">0</span>
+                    <span class="dash-stock-label">Running low</span>
+                </button>
+                <button type="button" class="dash-stock-card dash-stock-out" data-stock-filter="OUT">
+                    <i class="bi bi-x-circle" aria-hidden="true"></i>
+                    <span class="dash-stock-count" id="stockCountOut">0</span>
+                    <span class="dash-stock-label">Out of stock</span>
+                </button>
+                <button type="button" class="dash-stock-card dash-stock-all active" data-stock-filter="ALL">
+                    <i class="bi bi-layers" aria-hidden="true"></i>
+                    <span class="dash-stock-count" id="stockCountAll">0</span>
+                    <span class="dash-stock-label">All items</span>
+                </button>
+            </div>
+            <div class="dash-stock-bar" id="stockHealthBar" role="img" aria-label="Share of items in stock, low and out of stock"></div>
+            <div class="table-responsive dash-table-scroll">
+                <table class="table dashboard-table dash-table mb-0">
+                    <caption class="visually-hidden">Stock per product</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Product</th>
+                            <th scope="col">In stock</th>
+                            <th scope="col" class="dash-col-level">Level vs reorder point</th>
+                            <th scope="col" class="text-right">Value</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    @* 6. Sales and purchases over time + categories *@
+    <div class="dash-grid dash-grid-wide-left">
+        <section id="salesPurchasePanel" class="card dashboard-panel" hidden>
+            <div class="card-header dashboard-panel-header">
+                <div>
+                    <h2 class="dash-panel-title"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Sales and purchases over time</h2>
+                    <span class="dashboard-panel-caption">Sales are money from items sold. Purchases are money spent buying goods.</span>
+                </div>
+                <span id="salesPurchaseInterval" class="dash-pill">—</span>
+            </div>
+            <div class="card-body dashboard-chart-body">
+                <div class="dashboard-chart-wrap">
+                    <canvas id="salesPurchaseChart" role="img" aria-label="Sales and purchases by period"></canvas>
+                    <p class="dashboard-empty" id="salesPurchaseEmpty" hidden>No billing data for this period.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="categorySalesPanel" class="card dashboard-panel" hidden>
+            <div class="card-header dashboard-panel-header">
+                <div>
+                    <h2 class="dash-panel-title"><i class="bi bi-tags" aria-hidden="true"></i>Best-selling categories</h2>
+                    <span class="dashboard-panel-caption">Sales of each item category, biggest first.</span>
+                </div>
+            </div>
+            <div class="card-body dashboard-chart-body">
+                <div class="dashboard-chart-wrap">
+                    <canvas id="categorySalesChart" role="img" aria-label="Sales by item category"></canvas>
+                    <p class="dashboard-empty" id="categorySalesEmpty" hidden>No category sales for this period.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    @* 7. Profit trend + bank balances *@
+    <div class="dash-grid dash-grid-wide-left">
+        <section id="profitTrendPanel" class="card dashboard-panel dashboard-profit-panel" hidden>
+            <div class="card-header dashboard-panel-header">
+                <div>
+                    <h2 class="dash-panel-title"><i class="bi bi-graph-up" aria-hidden="true"></i>Money earned, spent and left over</h2>
+                    <span class="dashboard-panel-caption">Income is money earned. Expenses are money spent. Net profit is what remains.</span>
+                </div>
+                <span id="profitTrendInterval" class="dash-pill">—</span>
+            </div>
+            <div class="card-body dashboard-chart-body">
+                <div class="dashboard-chart-wrap">
+                    <canvas id="profitTrendChart" role="img" aria-label="Income, expenses and net profit trend"></canvas>
+                    <p class="dashboard-empty" id="profitTrendEmpty" hidden>No profit and loss data for this period.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="bankPanel" class="card dashboard-panel dashboard-bank-panel" hidden>
+            <div class="card-header dashboard-panel-header">
+                <div>
+                    <h2 class="dash-panel-title"><i class="bi bi-bank" aria-hidden="true"></i>Bank balances</h2>
+                    <span class="dashboard-panel-caption">Balances as of today</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <ul class="dash-bank-list" id="bankBalanceRows"></ul>
+            </div>
+        </section>
+    </div>
+
+    @* 8. Recent vouchers *@
+    <section id="recentPanel" class="card dashboard-panel dashboard-recent-panel dash-section">
+        <div class="card-header dashboard-panel-header">
+            <div>
+                <h2 class="dash-panel-title"><i class="bi bi-clock-history" aria-hidden="true"></i>Latest entries</h2>
+                <span class="dashboard-panel-caption">Last 10 bills and vouchers you are allowed to see</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table id="recentVouchersTable" class="table table-sm table-hover align-middle w-100 dashboard-table dash-table mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col"><term>Voucher</term></th>
+                        <th scope="col">Date</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Party</th>
+                        <th scope="col" class="text-right">Amount</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="recentVoucherRows"></tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/dashboard.css" asp-append-version="true" />
+}
+
+@section Scripts {
+    <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

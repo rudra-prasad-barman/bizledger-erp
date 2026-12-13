@@ -1,0 +1,118 @@
+@model IReadOnlyList<DBLayer.Entities.TaxRateRecord>
+@{
+    ViewData["Title"] = "GST Tax Slabs";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4">
+    <div>
+        <h1 class="h4 mb-1">GST Tax Slabs</h1>
+        <p class="text-muted mb-0">Manage the GST rates available when entering products and vouchers.</p>
+    </div>
+    @if (canAdd)
+    {
+        <a class="btn btn-primary" href="#taxRateForm">Add tax slab</a>
+    }
+</div>
+
+@if (canAdd || canUpdate)
+{
+    <section class="card shadow-sm border-0 mb-4" id="taxRateForm">
+        <div class="card-header bg-white"><h2 class="h6 mb-0" id="taxRateFormTitle">Add tax slab</h2></div>
+        <div class="card-body">
+            <form action="/Admin/TaxRate/Save" method="post" data-erp-ajax data-refresh-on-success id="taxRateFormElement">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="taxRateId" />
+                <div class="row">
+                    <div class="form-group col-12 col-md-6">
+                        <label for="taxRateLabel">Label <span class="text-danger">*</span></label>
+                        <input class="form-control" id="taxRateLabel" name="Label" maxlength="60" data-money-group="skip" required />
+                    </div>
+                    <div class="form-group col-12 col-md-6">
+                        <label for="taxRateValue">GST rate (%)</label>
+                        <input class="form-control" id="taxRateValue" name="GstRate" type="number" min="0" max="100" step="0.01" data-money-group="skip" required />
+                    </div>
+                    <div class="form-group col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" id="taxRateActive" type="checkbox" name="IsActive" value="true" checked />
+                            <input type="hidden" name="IsActive" value="false" />
+                            <label class="form-check-label" for="taxRateActive">Active</label>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" type="submit">Save tax slab</button>
+                <button class="btn btn-outline-secondary d-none" id="taxRateCancelEdit" type="button">Cancel edit</button>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Tax slabs</h2>
+        <span class="badge badge-light">@Model.Count records</span>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-striped table-bordered table-hover mb-0">
+                <thead><tr><th>Label</th><th>GST</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Status</th>@if (canUpdate){<th>Action</th>}</tr></thead>
+                <tbody>
+                @foreach (var rate in Model)
+                {
+                    <tr>
+                        <td>@rate.Label</td>
+                        <td>@rate.Gst.ToString("0.##")%</td>
+                        <td>@rate.Cgst.ToString("0.##")%</td>
+                        <td>@rate.Sgst.ToString("0.##")%</td>
+                        <td>@rate.Igst.ToString("0.##")%</td>
+                        <td><span class="badge @(rate.IsActive ? "badge-success" : "badge-secondary")">@(rate.IsActive ? "Active" : "Inactive")</span></td>
+                        @if (canUpdate)
+                        {
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" type="button" data-tax-rate-edit
+                                        data-id="@rate.Id" data-label="@rate.Label" data-gst="@rate.Gst"
+                                        data-active="@rate.IsActive.ToString().ToLowerInvariant()">Edit</button>
+                            </td>
+                        }
+                    </tr>
+                }
+                @if (Model.Count == 0)
+                {
+                    <tr><td class="text-center text-muted py-4" colspan="@(canUpdate ? 7 : 6)">No tax slabs found.</td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@if (canAdd || canUpdate)
+{
+    <script>
+        (() => {
+            const form = document.getElementById("taxRateFormElement");
+            if (!form) return;
+            const cancel = document.getElementById("taxRateCancelEdit");
+            const reset = () => {
+                form.reset();
+                document.getElementById("taxRateId").value = "";
+                document.getElementById("taxRateFormTitle").textContent = "Add tax slab";
+                cancel.classList.add("d-none");
+            };
+            document.querySelectorAll("[data-tax-rate-edit]").forEach(button => {
+                button.addEventListener("click", () => {
+                    document.getElementById("taxRateId").value = button.dataset.id;
+                    document.getElementById("taxRateLabel").value = button.dataset.label;
+                    document.getElementById("taxRateValue").value = button.dataset.gst;
+                    document.getElementById("taxRateActive").checked = button.dataset.active === "true";
+                    document.getElementById("taxRateFormTitle").textContent = "Edit tax slab";
+                    cancel.classList.remove("d-none");
+                    form.scrollIntoView({ behavior: "smooth", block: "start" });
+                });
+            });
+            cancel.addEventListener("click", reset);
+        })();
+    </script>
+}

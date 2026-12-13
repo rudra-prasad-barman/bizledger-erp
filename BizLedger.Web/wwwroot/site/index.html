@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sunrise Travels & Agro · Vehicle Hire & Fish Feed (BizLedger demo site)</title>
+  <meta name="description" content="Sunrise Travels & Agro (fictional demo business): SUVs, MPVs, sedans and pickups for weddings, family trips, business travel and goods transport, plus trusted fish-feed brands. Send a booking request online.">
+  <meta name="theme-color" content="#fbf5ea">
+  <link rel="icon" href="assets/logo-emblem.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Tiro+Bangla&display=swap">
+  <link rel="stylesheet" href="/lib/bootstrap-icons/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="css/core.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+  <div class="topline"><span>✦ Weddings · Family trips · Station drops · Goods transport · Fish feed ✦</span></div>
+  <header class="head" data-header>
+    <div class="wrap head-row">
+      <a href="#top" class="brand"><img data-logo src="assets/logo-emblem.svg" alt=""><span><b data-bind="name">Sunrise Travels &amp; Agro</b><small>Vehicle hire &amp; fish feed</small></span></a>
+      <nav class="menu" data-menu aria-label="Main">
+        <a href="#fleet">Our Cars</a><a href="#occasions">Occasions</a><a href="#feed" data-feed-link>Fish Feed</a><a href="#contact">Contact</a>
+      </nav>
+      <button class="btn btn-maroon head-cta" data-open-booking data-bind="bookButton">Book your car</button>
+      <button class="burger" type="button" data-menu-toggle aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="mandala" aria-hidden="true"></div>
+      <div class="wrap hero-in">
+        <div class="emblem reveal"><img data-logo src="assets/logo-emblem.svg" alt=""></div>
+        <p class="shubh reveal" data-delay="60" lang="bn">॥ শুভ যাত্রা · Happy journey ॥</p>
+        <h1 class="reveal" data-delay="120" data-rich="heroTitle">Reliable rides.<br><em>Healthy ponds.</em></h1>
+        <p class="sub reveal" data-delay="180" data-bind="heroText">Trusted cars for weddings, family trips, business travel and goods. Send us your trip details and we will call you back.</p>
+        <div class="hero-cta reveal" data-delay="240">
+          <button class="btn btn-maroon btn-lg" data-open-booking><i class="bi bi-calendar-heart"></i> <span data-bind="bookButton">Book your car</span></button>
+          <button class="btn btn-line btn-lg" type="button" data-open-message><i class="bi bi-chat-heart"></i> Send a message</button>
+        </div>
+      </div>
+
+      <div class="wrap arches-wrap reveal" data-delay="280">
+        <div class="arches" data-slideshow>
+          <template>
+            <figure class="arch">
+              <div class="arch-frame"><img data-f="image"></div>
+              <figcaption><span data-f="category"></span><strong data-f="name"></strong><button type="button" class="link" data-book>Book this car <i class="bi bi-arrow-right"></i></button></figcaption>
+            </figure>
+          </template>
+        </div>
+        <div class="dots" data-dots></div>
+      </div>
+    </section>
+
+    <div class="divider" aria-hidden="true"><span></span><i>❖</i><span></span></div>
+
+    <section class="sec" id="fleet">
+      <div class="wrap">
+        <div class="sec-head reveal"><small>Our fleet</small><h2 data-rich="fleetTitle">A fleet for <em>every journey</em></h2><p data-bind="fleetText">Each car is cleaned before every trip and driven with care.</p></div>
+        <div class="filters reveal" data-filters></div>
+        <div class="fleet m-swipe" data-fleet style="--swipe-w:84%">
+          <template>
+            <article class="car reveal">
+              <button type="button" class="car-arch" data-view aria-label="See photos">
+                <img data-f="image">
+                <span class="car-badge" data-f="category"></span>
+                <span class="car-photos"><i class="bi bi-images"></i> <span data-f="photoCount"></span></span>
+              </button>
+              <div class="car-body">
+                <h3 data-f="name"></h3>
+                <p class="car-use" data-f="use"></p>
+                <ul class="car-facts">
+                  <li><i class="bi bi-people-fill"></i><b data-f="seats"></b><small data-f="seatsLabel"></small></li>
+                  <li><i class="bi bi-car-front-fill"></i><b data-f="category"></b><small>Type</small></li>
+                </ul>
+                <p class="car-note" data-f="note"></p>
+                <div class="car-tags" data-f="tags"></div>
+                <div class="car-btns"><button type="button" class="btn btn-maroon" data-book><i class="bi bi-calendar-check"></i> Book this car</button><button type="button" class="btn btn-line" data-view aria-label="Photos"><i class="bi bi-images"></i></button></div>
+              </div>
+            </article>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec cream" id="occasions">
+      <div class="wrap">
+        <div class="sec-head reveal"><small>For every occasion</small><h2>From <em>weddings</em> to station drops</h2></div>
+        <div class="occ" data-services>
+          <template><div class="occ-item reveal"><span class="occ-ico"><i data-f="icon"></i></span><div><h3 data-f="title"></h3><p data-f="text"></p></div></div></template>
+        </div>
+        <div class="promise reveal">
+          <div class="promise-head"><small>Simple booking</small><h3>Three easy steps</h3></div>
+          <ol data-steps><template><li><b data-f="index"></b><div><strong data-f="title"></strong><span data-f="text"></span></div></li></template></ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="feed" data-feed-section>
+      <div class="wrap">
+        <div class="sec-head reveal"><small>Also from us</small><h2 data-rich="feedTitle">Fish feed for <em>healthy ponds</em></h2><p data-bind="feedText">Trusted floating-feed brands in every bag size. Send a message for today's stock and price.</p></div>
+        <div class="feeds m-swipe" data-feeds style="--swipe-w:64%">
+          <template>
+            <article class="feed reveal">
+              <div class="feed-img"><img data-f="image"></div>
+              <span class="feed-tag" data-f="tag"></span>
+              <h3 data-f="name"></h3>
+              <p><i class="bi bi-bag-check"></i> <span data-f="pack"></span></p>
+              <button type="button" class="btn btn-saffron btn-sm" data-ask><i class="bi bi-chat-dots"></i> Ask price</button>
+            </article>
+          </template>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="contact">
+      <div class="wrap">
+        <div class="invite reveal">
+          <div class="invite-border">
+            <p class="shubh" lang="bn">॥ স্বাগতম ॥</p>
+            <h2 data-bind="contactTitle">We would be honoured to drive you.</h2>
+            <p class="invite-sub" data-bind="contactText">Send us your pickup point, destination and travel date. We will call you back with availability and price.</p>
+            <div class="invite-btns">
+              <button class="btn btn-gold btn-lg" data-open-booking><i class="bi bi-calendar-heart"></i> Book a car</button>
+              <button class="btn btn-line-w btn-lg" type="button" data-open-message><i class="bi bi-envelope-heart"></i> Send a message</button>
+            </div>
+            <p class="invite-note"><i class="bi bi-lock"></i> Your number is only used to call you back.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <a href="#top" class="brand"><img data-logo src="assets/logo-emblem.svg" alt=""><span><b data-bind="name">Sunrise Travels &amp; Agro</b><small>Vehicle hire &amp; fish feed</small></span></a>
+      <p class="foot-text" data-bind="footerText">Car rental and transport services, plus trusted fish-feed supply.</p>
+      <p class="foot-text" data-address hidden><i class="bi bi-geo-alt"></i> <span data-bind="address"></span></p>
+      <nav><a href="#fleet">Our Cars</a><a href="#occasions">Occasions</a><a href="#feed" data-feed-link>Fish Feed</a><a href="#contact" data-open-message>Contact</a><a href="/Account/Login?showForm=true" rel="nofollow">Staff login</a></nav>
+      <small class="copy">© <span data-bind="year"></span> <span data-bind="name">Sunrise Travels &amp; Agro</span> · All rights reserved</small>
+    </div>
+  </footer>
+
+  <script src="js/data.js?v=3"></script>
+  <script src="js/main.js?v=3"></script>
+</body>
+</html>

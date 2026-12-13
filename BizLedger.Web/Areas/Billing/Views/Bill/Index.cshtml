@@ -1,0 +1,196 @@
+@{
+    var billType = (string)ViewBag.BillType;
+    var isSale = billType is "SALE" or "SALE_RETURN";
+    var canDispatch = billType is "SALE" or "PURCHASE";
+    var registerTitle = billType switch
+    {
+        "PURCHASE" => "Purchase Register",
+        "SALE_RETURN" => "Sales Return Register",
+        "PURCHASE_RETURN" => "Purchase Return Register",
+        _ => "Sales Register"
+    };
+    var voucherTypeLabel = billType switch
+    {
+        "SALE_RETURN" => "Sales Return",
+        "PURCHASE_RETURN" => "Purchase Return",
+        "PURCHASE" => "Purchase",
+        _ => "Sales"
+    };
+    ViewData["Title"] = registerTitle;
+    var menuAlias = ViewBag.MenuAlias as string;
+    var pageTitle = menuAlias ?? registerTitle;
+    var initialSearch = Context.Request.Query["search"].ToString();
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canDelete = permissions?.CanDelete == true;
+    var canUpdate = permissions?.CanUpdate == true;
+    var canExport = permissions?.CanExport == true;
+    var companyName = ViewBag.CompanyName as string ?? "Company";
+    var companyQrPath = ViewBag.CompanyQrPath as string;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center report-actions">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@pageTitle</h1>
+        @if (permissions?.CanAdd == true)
+        {
+            <a asp-area="Billing" asp-controller="Bill" asp-action="Create" asp-route-billType="@billType" asp-route-menu="@menuAlias" asp-route-bCode="@branchContext?.BCode" class="btn btn-primary">
+                Create @(billType == "SALE_RETURN" ? "sales return" : billType == "PURCHASE_RETURN" ? "purchase return" : isSale ? "sale" : "purchase")
+            </a>
+        }
+    </div>
+    <div class="card-body">
+        @if (branchContext is not null)
+        {
+            @await Html.PartialAsync("_BranchSelector", branchContext)
+        }
+        @if (menuAlias is null)
+        {
+            <div class="btn-group mb-3 d-print-none" role="group" aria-label="Bill type">
+                @if (billType is "SALE_RETURN" or "PURCHASE_RETURN")
+                {
+                    <a asp-area="Billing" asp-controller="Bill" asp-action="Index" asp-route-billType="SALE_RETURN"
+                       class="btn @(billType == "SALE_RETURN" ? "btn-primary" : "btn-outline-primary")">Sales returns</a>
+                    <a asp-area="Billing" asp-controller="Bill" asp-action="Index" asp-route-billType="PURCHASE_RETURN"
+                       class="btn @(billType == "PURCHASE_RETURN" ? "btn-primary" : "btn-outline-primary")">Purchase returns</a>
+                }
+                else
+                {
+                    <a asp-area="Billing" asp-controller="Bill" asp-action="Index" asp-route-billType="SALE"
+                       class="btn @(billType == "SALE" ? "btn-primary" : "btn-outline-primary")">Sales</a>
+                    <a asp-area="Billing" asp-controller="Bill" asp-action="Index" asp-route-billType="PURCHASE"
+                       class="btn @(billType == "PURCHASE" ? "btn-primary" : "btn-outline-primary")">Purchases</a>
+                }
+            </div>
+        }
+        <div class="row mb-3 report-summary-box">
+            <div class="col-md-6 mb-2">
+                <div class="card bg-light h-100">
+                    <div class="card-body"><span class="report-summary-label">Bills on this page</span> <strong id="billPageCount">0</strong></div>
+                </div>
+            </div>
+            <div class="col-md-6 mb-2">
+                <div class="card bg-light h-100">
+                    <div class="card-body"><span class="report-summary-label">Current page total</span> <strong id="billPageTotal">₹0.00</strong></div>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive report-table-wrapper">
+            <table id="billTable" class="table table-bordered table-striped w-100 text-nowrap report-table" data-initial-search="@initialSearch">
+        <thead>
+            <tr class="report-print-header-row">
+                <th colspan="7">
+                    <div class="report-print-header-content">
+                        <div>
+                            <strong>@companyName</strong>
+                            <div>@pageTitle</div>
+                            <small>All dates</small>
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(companyQrPath))
+                        {
+                            <img src="@companyQrPath" alt="Company QR code" />
+                        }
+                    </div>
+                </th>
+            </tr>
+            <tr>
+                <th class="text-nowrap">Date</th>
+                <th class="text-nowrap">Particulars</th>
+                <th class="text-nowrap">Voucher Type</th>
+                <th class="text-nowrap">Voucher No.</th>
+                <th class="text-nowrap text-right">Amount (Debit)</th>
+                <th class="text-nowrap text-right">Amount (Credit)</th>
+                <th class="text-nowrap">Actions</th>
+            </tr>
+        </thead>
+            </table>
+        </div>
+    </div>
+</section>
+@if (canDelete)
+{
+    <form id="deleteBillForm" asp-area="Billing" asp-controller="Bill" asp-action="Delete" asp-route-menu="@menuAlias" method="post" data-erp-ajax class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteBillId" />
+        <input type="hidden" name="billType" value="@billType" />
+        <input type="hidden" name="bCode" id="deleteBillBCode" value="@branchContext?.BCode" />
+    </form>
+}
+@section Scripts {
+<script>
+const canDeleteBill = @canDelete.ToString().ToLowerInvariant();
+const canUpdateBill = @canUpdate.ToString().ToLowerInvariant();
+const canExportBill = @canExport.ToString().ToLowerInvariant();
+const canDispatchBill = @canDispatch.ToString().ToLowerInvariant();
+const billMenuAlias = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(menuAlias));
+const billPrintUrl = "@Url.Action("Print", "Bill", new { area = "Billing" })";
+const billDispatchUrl = "@Url.Action("Dispatch", "Bill", new { area = "Billing" })";
+function billActionUrl(path, voucherId) {
+    const url = new URL(path, window.location.origin);
+    url.searchParams.set("id", voucherId);
+    url.searchParams.set("billType", "@billType");
+    if (billMenuAlias) url.searchParams.set("menu", billMenuAlias);
+    return url.toString();
+}
+const billMoneyFormat = new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+});
+const billTable = erpDataTable("#billTable", {
+    ajax: {
+        url: "@Url.Action("Data", "Bill", new { area = "Billing", billType, menu = menuAlias })",
+        type: "POST",
+        data: function (request) {
+            const branchFilter = document.getElementById("branchFilter");
+            if (branchFilter) request.bCode = branchFilter.value;
+        }
+    },
+    columns: [
+        { data: "date" },
+        { data: "partyName" },
+        { data: null, render: function () { return "@voucherTypeLabel"; } },
+        { data: "number" },
+        { data: "total", className: "text-right", render: function (value) { return billMoneyFormat.format(Number(value) || 0); } },
+        { data: null, className: "text-right", render: function () { return "0.00"; } },
+        {
+            data: null,
+            orderable: false,
+            searchable: false,
+            className: "text-nowrap",
+            render: function (_, __, row) {
+                let actions = "";
+                if (canUpdateBill && canDispatchBill) {
+                    actions += '<a class="btn btn-sm btn-outline-primary me-1" href="' +
+                        billActionUrl(billDispatchUrl, row.voucherId) + '">E-Way Bill</a>';
+                }
+                if (canExportBill) {
+                    actions += '<a class="btn btn-sm btn-outline-dark me-1" data-erp-download href="' +
+                        billActionUrl(billPrintUrl, row.voucherId) + '">Download PDF</a>';
+                }
+                if (canDeleteBill) {
+                    actions += '<button type="button" class="btn btn-sm btn-outline-danger" data-delete-bill="' +
+                        row.voucherId + '">Delete</button>';
+                }
+                return actions;
+            }
+        }
+    ],
+    drawCallback: function () {
+        const rows = this.api().rows({ page: "current" }).data().toArray();
+        const pageTotal = rows.reduce((sum, row) => sum + (Number(row.total) || 0), 0);
+        document.getElementById("billPageCount").textContent = String(rows.length);
+        document.getElementById("billPageTotal").textContent = "₹" + billMoneyFormat.format(pageTotal);
+    }
+});
+const initialSearch = document.getElementById("billTable").dataset.initialSearch;
+if (initialSearch) billTable.search(initialSearch).draw();
+document.getElementById("branchFilter")?.addEventListener("change", function () {
+    const deleteBranch = document.getElementById("deleteBillBCode");
+    if (deleteBranch) deleteBranch.value = this.value;
+    billTable.ajax.reload();
+});
+$(document).on("click", "[data-delete-bill]", function () {
+    $("#deleteBillId").val($(this).attr("data-delete-bill"));
+    $("#deleteBillForm").trigger("submit");
+});
+</script>
+}

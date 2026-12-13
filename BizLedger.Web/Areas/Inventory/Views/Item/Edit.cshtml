@@ -1,0 +1,102 @@
+@model BizLayer.AppModel.ItemInfo
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using BizLayer.ViewModel.Tally
+@using BizLedger.Web.Models.Tally
+@{
+    var itemType = Model.ItemType;
+    var itemTypeLabel = itemType == "RAW_MATERIAL" ? "Raw material" : "Product";
+    var categories = ViewBag.ItemCategories as IReadOnlyList<BizLayer.AppModel.ItemCategoryInfo> ?? [];
+    var units = ViewBag.ItemUnits as IReadOnlyList<BizLayer.AppModel.UnitInfo> ?? [];
+    ViewData["Title"] = itemTypeLabel;
+}
+
+<form asp-area="Inventory" asp-controller="Item" asp-action="Edit" asp-route-itemType="@Model.ItemType" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="ItemId" value="@Model.ItemId" />
+    <input type="hidden" name="ItemType" value="@Model.ItemType" />
+    <input type="hidden" name="IsActive" value="@Model.IsActive.ToString().ToLowerInvariant()" />
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">@itemTypeLabel</h1>
+        <a href="@(itemType == "RAW_MATERIAL" ? "/Item/RawMaterial/Index" : "/Item/Product/Index")" class="btn btn-outline-secondary">Cancel (Esc)</a>
+    </div>
+    <div class="card-body">
+    @{
+        var categoryOptions = categories.Where(item => item.IsActive || item.Id == Model.CategoryId).Select(item => new SelectListItem(item.Name, item.Id.ToString()));
+        var taxabilityOptions = new[] {
+            new SelectListItem("GST","TAXABLE"), new SelectListItem("No GST","NON_GST")
+        };
+        var taxOptions = ((IReadOnlyList<(int Id,string Name)>)ViewBag.TaxOptions).Select(tax => new SelectListItem(tax.Name,tax.Id.ToString()));
+        var unitOptions = units.Where(unit => unit.IsActive || unit.Symbol == Model.PrimaryUnit || unit.Symbol == Model.SecondaryUnit
+                || unit.Symbol == Model.SaleRateUnit || unit.Symbol == Model.PurchaseRateUnit)
+            .Select(unit => new SelectListItem($"{unit.Name} ({unit.Symbol})", unit.Symbol));
+        var purchaseRateUnit = Model.PurchaseRateUnit ?? Model.PrimaryUnit;
+        var purchaseQuantity = Model.OpeningStock;
+        if (purchaseRateUnit == Model.SecondaryUnit && Model.ConversionFactor is > 0)
+        {
+            purchaseQuantity *= Model.ConversionFactor.Value;
+        }
+        var fields = StockItemFieldMap.Fields.Select(field => field with
+        {
+            Section = field.Section == "General"
+                ? (itemType == "RAW_MATERIAL" ? "Raw Material Name" : "Product Name")
+                : field.Section
+        }).ToArray();
+        var stockItemMap = new TallyFieldMapRenderModel
+        {
+            Fields = fields,
+            IdPrefix = "stockItem",
+            ValuesByOrder = new Dictionary<int,object?> {
+                [1]=Model.Name,[2]=Model.Alias,[3]=Model.CategoryId,[4]=Model.PrimaryUnit,[5]=Model.SecondaryUnit,[6]=Model.ConversionFactor,
+                [7]=Model.Hsn,[8]=Model.Taxability == "TAXABLE" ? "TAXABLE" : "NON_GST",[9]=Model.TaxRateId,
+                [10]=purchaseQuantity,[11]=purchaseRateUnit,[12]=Model.PurchaseRate,[13]=purchaseQuantity*Model.PurchaseRate,
+                [14]=1m,[15]=Model.SaleRateUnit ?? Model.PrimaryUnit,[16]=Model.SaleRate,[17]=Model.SaleRate,[18]=Model.ReorderLevel
+            },
+            InputNamesByOrder = new Dictionary<int,string> {
+                [1]="Name",[2]="Alias",[3]="CategoryId",[4]="PrimaryUnit",[5]="SecondaryUnit",[6]="ConversionFactor",
+                [7]="Hsn",[8]="Taxability",[9]="TaxRateId",[10]="OpeningStock",[11]="PurchaseRateUnit",[12]="PurchaseRate",[13]="",
+                [14]="",[15]="SaleRateUnit",[16]="SaleRate",[17]="",[18]="ReorderLevel"
+            },
+            OptionsByOrder = new Dictionary<int,IEnumerable<SelectListItem>> {
+                [3]=categoryOptions,[4]=unitOptions,[5]=unitOptions,[8]=taxabilityOptions,[9]=taxOptions,[11]=unitOptions,[15]=unitOptions
+            }
+        };
+    }
+    <partial name="_TallyFieldMap" model="stockItemMap" />
+    <section class="card shadow-sm border-0 mt-4">
+        <div class="card-header bg-white">
+            <h2 class="h6 mb-0">Units of this product</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-bordered mb-0">
+                <thead><tr><th>Unit</th><th>1 unit = base units</th><th>Base unit</th><th>Default purchase</th><th>Default sale</th></tr></thead>
+                <tbody>
+                @for (var index = 0; index < (Model.UnitPacks?.Count ?? 0); index++)
+                {
+                    var pack = Model.UnitPacks![index];
+                    <tr>
+                        <td>
+                            @pack.UnitSymbol
+                            <input type="hidden" name="UnitPacks[@index].UnitId" value="@pack.UnitId" />
+                            <input type="hidden" name="UnitPacks[@index].UnitSymbol" value="@pack.UnitSymbol" />
+                            <input type="hidden" name="UnitPacks[@index].DecimalPlaces" value="@pack.DecimalPlaces" />
+                            <input type="hidden" name="UnitPacks[@index].SortRank" value="@pack.SortRank" />
+                        </td>
+                        <td><input class="form-control" name="UnitPacks[@index].BaseQty" type="number" min="0.0001" step="0.0001" value="@pack.BaseQty.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)" required /></td>
+                        <td><input type="radio" name="unitPackBaseIndex" value="@index" @(pack.BaseQty == 1m ? "checked" : "") /></td>
+                        <td><input type="checkbox" name="UnitPacks[@index].IsDefaultPurchaseUnit" value="true" @(pack.IsDefaultPurchaseUnit ? "checked" : "") /></td>
+                        <td><input type="checkbox" name="UnitPacks[@index].IsDefaultSaleUnit" value="true" @(pack.IsDefaultSaleUnit ? "checked" : "") /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </section>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button class="btn btn-primary">Accept (Ctrl+A)</button>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/item.form.js" asp-append-version="true"></script>
+}

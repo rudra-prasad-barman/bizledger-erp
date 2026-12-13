@@ -1,0 +1,105 @@
+@model IReadOnlyList<DBLayer.Repositories.PortfolioMessage>
+@{
+    ViewData["Title"] = "Website messages";
+    var unreadOnly = ViewData["UnreadOnly"] as bool? == true;
+    var unreadCount = ViewData["UnreadCount"] as int? ?? 0;
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canDelete = permissions?.CanDelete == true;
+    var india = TimeZoneInfo.FindSystemTimeZoneById("Asia/Kolkata");
+    string TopicLabel(string topic) => topic switch
+    {
+        "BOOKING" => "Car booking",
+        "FEED" => "Feed price",
+        _ => "Message"
+    };
+    string TopicClass(string topic) => topic switch
+    {
+        "BOOKING" => "badge-primary",
+        "FEED" => "badge-success",
+        _ => "badge-secondary"
+    };
+    string Digits(string phone) => new string(phone.Where(char.IsDigit).ToArray());
+}
+
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start mb-3" style="gap:.75rem">
+        <div>
+            <h1 class="h4 mb-1">Website messages</h1>
+            <p class="text-muted mb-0">Booking requests and questions sent from the public website. Call or WhatsApp the customer back, then mark the message as done.</p>
+        </div>
+        <div class="d-flex flex-wrap" style="gap:.5rem">
+            <a class="btn btn-outline-secondary" href="/Admin/Portfolio/Index"><i class="bi bi-arrow-left" aria-hidden="true"></i> Portfolio settings</a>
+            <a class="btn btn-outline-primary" href="/site/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Website</a>
+        </div>
+    </div>
+
+    @if (TempData["Success"] is string ok)
+    {
+        <div class="alert alert-success" role="status">@ok</div>
+    }
+
+    <ul class="nav nav-pills mb-3">
+        <li class="nav-item"><a class="nav-link @(unreadOnly ? "" : "active")" href="/Admin/Portfolio/Messages">All</a></li>
+        <li class="nav-item"><a class="nav-link @(unreadOnly ? "active" : "")" href="/Admin/Portfolio/Messages?unread=true">New <span class="badge badge-light">@unreadCount</span></a></li>
+    </ul>
+
+    @if (Model.Count == 0)
+    {
+        <div class="card"><div class="card-body text-center text-muted py-5">
+            <i class="bi bi-inbox" style="font-size:2rem" aria-hidden="true"></i>
+            <p class="mb-0 mt-2">@(unreadOnly ? "No new messages." : "No messages yet. Messages sent from the website will appear here.")</p>
+        </div></div>
+    }
+
+    @foreach (var m in Model)
+    {
+        var when = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(m.CreatedAt.ToUniversalTime(), DateTimeKind.Utc), india);
+        var digits = Digits(m.SenderPhone);
+        var waNumber = digits.Length == 10 ? "91" + digits : digits;
+        <div class="card mb-2 @(m.IsRead ? "" : "border-primary")">
+            <div class="card-body py-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-start" style="gap:.5rem">
+                    <div>
+                        <span class="badge @TopicClass(m.Topic)">@TopicLabel(m.Topic)</span>
+                        @if (!m.IsRead) { <span class="badge badge-warning">New</span> }
+                        <strong class="ml-1">@m.SenderName</strong>
+                        <span class="text-muted small ml-2">@when.ToString("dd MMM yyyy, hh:mm tt")</span>
+                    </div>
+                    <div class="d-flex flex-wrap" style="gap:.4rem">
+                        <a class="btn btn-sm btn-success" href="tel:@m.SenderPhone"><i class="bi bi-telephone" aria-hidden="true"></i> @m.SenderPhone</a>
+                        <a class="btn btn-sm btn-outline-success" href="https://wa.me/@waNumber" target="_blank" rel="noopener"><i class="bi bi-whatsapp" aria-hidden="true"></i> WhatsApp</a>
+                        <form method="post" action="/Admin/Portfolio/Messages/@m.Id/Read?read=@(!m.IsRead)&unread=@unreadOnly" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-outline-primary">@(m.IsRead ? "Mark as new" : "Mark as done")</button>
+                        </form>
+                        @if (canDelete)
+                        {
+                            <form method="post" action="/Admin/Portfolio/Messages/@m.Id/Delete?unread=@unreadOnly" class="d-inline" onsubmit="return confirm('Delete this message?');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="bi bi-trash3" aria-hidden="true"></i></button>
+                            </form>
+                        }
+                    </div>
+                </div>
+                <dl class="row mb-0 mt-2 small">
+                    @if (!string.IsNullOrEmpty(m.Subject))
+                    {
+                        <dt class="col-sm-2 text-muted font-weight-normal">@(m.Topic == "FEED" ? "Feed" : m.Topic == "BOOKING" ? "Car" : "About")</dt>
+                        <dd class="col-sm-10">@m.Subject</dd>
+                    }
+                    @if (m.Topic == "BOOKING")
+                    {
+                        <dt class="col-sm-2 text-muted font-weight-normal">Trip</dt>
+                        <dd class="col-sm-10">@m.Pickup <i class="bi bi-arrow-right" aria-hidden="true"></i> @m.Destination
+                            @if (m.TravelDate.HasValue) { <span class="ml-2 badge badge-light">@m.TravelDate.Value.ToString("dd MMM yyyy")</span> }</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(m.MessageText))
+                    {
+                        <dt class="col-sm-2 text-muted font-weight-normal">Message</dt>
+                        <dd class="col-sm-10" style="white-space:pre-line">@m.MessageText</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    }
+</div>

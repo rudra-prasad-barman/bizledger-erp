@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Sunrise emblem">
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6b73c"/><stop offset="1" stop-color="#d9480f"/></linearGradient></defs>
+  <g stroke="#b45309" stroke-width="4" stroke-linecap="round">
+    <line x1="60" y1="14" x2="60" y2="28"/><line x1="27" y1="28" x2="36" y2="38"/><line x1="93" y1="28" x2="84" y2="38"/>
+    <line x1="12" y1="58" x2="25" y2="60"/><line x1="108" y1="58" x2="95" y2="60"/>
+  </g>
+  <path d="M28 76a32 32 0 0 1 64 0z" fill="url(#s)"/>
+  <rect x="16" y="80" width="88" height="6" rx="3" fill="#7c2d12"/>
+  <path d="M24 96c8-6 16-6 24 0s16 6 24 0 16-6 24 0" fill="none" stroke="#0e7490" stroke-width="5" stroke-linecap="round"/>
+</svg>

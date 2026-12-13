@@ -1,0 +1,68 @@
+@model FleetProfitabilityViewModel
+@{
+    ViewData["Title"] = "Vehicle profitability";
+    var menuAlias = ViewBag.MenuAlias as string;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Vehicle profitability</h1>
+        <a asp-area="Fleet" asp-controller="Fleet" asp-action="Index" class="btn btn-outline-secondary">Vehicles</a>
+    </div>
+    <div class="card-body">
+        <div class="btn-group mb-3" role="group" aria-label="Fleet pages">
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Index" class="btn btn-outline-primary">Vehicles</a>
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Trips" class="btn btn-outline-primary">Trips</a>
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Expenses" class="btn btn-outline-primary">Expenses</a>
+            <a asp-area="Fleet" asp-controller="Fleet" asp-action="Profitability" class="btn btn-primary">Profitability</a>
+        </div>
+        <form asp-area="Fleet" asp-controller="Fleet" asp-action="Profitability" asp-route-menu="@menuAlias" method="get" class="row mb-4">
+            @if (branchContext is not null)
+            {
+                <div class="col-12 col-md-6 mb-3">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+            }
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="VehicleId" class="form-label">Vehicle</label>
+                <select asp-for="VehicleId" class="form-control">
+                    <option value="0">Select a vehicle</option>
+                    @foreach (var vehicle in Model.Vehicles)
+                    {
+                        <option value="@vehicle.Id">@vehicle.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="From" class="form-label">From</label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="To" class="form-label">To</label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Run report</button>
+            </div>
+        </form>
+        @if (ViewBag.Error is not null)
+        {
+            <div class="alert alert-danger" role="alert">@ViewBag.Error</div>
+        }
+        @if (Model.Result is not null)
+        {
+            <h2 class="h5 mb-3">@Model.Result.VehicleNumber</h2>
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                    <tbody>
+                        <tr><th>Trip income</th><td>@Model.Result.TripIncome.ToString("N2")</td></tr>
+                        <tr><th>Fuel</th><td>@Model.Result.Fuel.ToString("N2")</td></tr>
+                        <tr><th>Maintenance</th><td>@Model.Result.Maintenance.ToString("N2")</td></tr>
+                        <tr><th>Loan interest</th><td>@Model.Result.LoanInterest.ToString("N2")</td></tr>
+                        <tr><th>Other expense</th><td>@Model.Result.OtherExpense.ToString("N2")</td></tr>
+                        <tr><th>Total expense</th><td>@Model.Result.TotalExpense.ToString("N2")</td></tr>
+                        <tr><th>Net profit</th><td>@Model.Result.NetProfit.ToString("N2")</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</section>

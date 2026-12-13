@@ -1,0 +1,66 @@
+@{
+    ViewData["Title"] = "Loans";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+    var canDelete = permissions?.CanDelete == true;
+}
+<section class="card shadow-sm">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Loans</h1>
+        <div>
+            <a asp-area="Loans" asp-controller="Loan" asp-action="Outstanding" class="btn btn-outline-primary mr-2">Outstanding</a>
+            @if (canAdd) { <a asp-area="Loans" asp-controller="Loan" asp-action="Create" class="btn btn-primary">Add loan</a> }
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="loanTable" class="table table-bordered table-striped align-middle text-nowrap">
+                <thead><tr><th>Loan</th><th>Type</th><th>Lender</th><th>Principal</th><th>Rate %</th><th>EMI</th><th>Installments</th><th>Outstanding</th><th>Status</th><th>Actions</th></tr></thead>
+            </table>
+        </div>
+    </div>
+</section>
+@if (canDelete)
+{
+    <form id="deleteLoanForm" asp-area="Loans" asp-controller="Loan" asp-action="Delete" method="post" data-erp-ajax class="d-none">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="deleteLoanId" />
+    </form>
+}
+@section Scripts {
+<script>
+const canUpdateLoan = @canUpdate.ToString().ToLowerInvariant();
+const canAddLoan = @canAdd.ToString().ToLowerInvariant();
+const canDeleteLoan = @canDelete.ToString().ToLowerInvariant();
+erpDataTable("#loanTable", {
+    ajax: { url: "@Url.Action("Data", "Loan", new { area = "Loans" })", type: "POST" },
+    columns: [
+        { data: "name" }, { data: "type" }, { data: "lender" }, { data: "principal" },
+        { data: "interestRate" }, { data: "emi" },
+        { data: null, render: function (_, __, row) { return row.paidInstallments + " / " + row.totalInstallments; } },
+        { data: "outstanding" }, { data: "status" },
+        { data: null, orderable: false, render: function (_, __, row) {
+            const base = "@Url.Action("Create", "Loan", new { area = "Loans" })";
+            let actions = '<a class="btn btn-sm btn-outline-secondary me-1" href="@Url.Action("Details", "Loan", new { area = "Loans" })/' + row.id + '">Details</a>';
+            if (canUpdateLoan && !row.isDisbursed) {
+                actions += '<a class="btn btn-sm btn-outline-primary me-1" href="' + base + '?id=' + row.id + '">Edit</a>';
+            }
+            if (canAddLoan && !row.isDisbursed) {
+                actions += '<a class="btn btn-sm btn-outline-success" href="@Url.Action("Disburse", "Loan", new { area = "Loans" })/' + row.id + '">Disburse</a>';
+            } else if (canAddLoan && row.isDisbursed && row.status === "ACTIVE") {
+                actions += '<a class="btn btn-sm btn-outline-success" href="@Url.Action("Emi", "Loan", new { area = "Loans" })/' + row.id + '">Record EMI</a>';
+            }
+            if (canDeleteLoan && !row.isDisbursed) {
+                actions += '<button type="button" class="btn btn-sm btn-outline-danger ms-1" data-delete-loan="' + row.id + '">Delete</button>';
+            }
+            return actions;
+        } }
+    ]
+});
+$(document).on("click", "[data-delete-loan]", function () {
+    $("#deleteLoanId").val($(this).attr("data-delete-loan"));
+    $("#deleteLoanForm").trigger("submit");
+});
+</script>
+}

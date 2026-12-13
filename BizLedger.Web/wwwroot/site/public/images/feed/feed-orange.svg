@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" role="img" aria-label="PONDPRO feed bag illustration">
+  <rect width="400" height="400" fill="#f7f1e6"/>
+  <ellipse cx="200" cy="356" rx="120" ry="12" fill="#000" opacity=".12"/>
+  <path d="M100 70 Q200 50 300 70 L318 330 Q200 356 82 330 Z" fill="#fffdf8" stroke="#d6cbb8" stroke-width="3"/>
+  <path d="M100 70 Q200 50 300 70 L302 96 Q200 78 98 96 Z" fill="#c2410c"/>
+  <rect x="112" y="128" width="176" height="128" rx="14" fill="#c2410c"/>
+  <path d="M150 196 q30-30 70 0 q-40 30-70 0z M220 196 l22-16 v32z" fill="#fff"/>
+  <circle cx="168" cy="192" r="4" fill="#c2410c"/>
+  <text x="200" y="160" text-anchor="middle" font-family="Verdana,sans-serif" font-size="20" font-weight="700" fill="#fff">PONDPRO</text>
+  <text x="200" y="244" text-anchor="middle" font-family="Verdana,sans-serif" font-size="14" fill="#fff">FISH FEED</text>
+  <text x="200" y="300" text-anchor="middle" font-family="Verdana,sans-serif" font-size="16" font-weight="700" fill="#c2410c">35 KG</text>
+</svg>

@@ -1,0 +1,519 @@
+@using System.Globalization
+@using Microsoft.AspNetCore.Mvc.Rendering
+@using BizLayer.ViewModel.Tally
+@using BizLedger.Web.Models.Tally
+@model BillCreateViewModel
+@{
+    var isSale = Model.BillType is "SALE" or "SALE_RETURN";
+    var isReturn = Model.BillType is "SALE_RETURN" or "PURCHASE_RETURN";
+    var label = isSale ? "Sale" : "Purchase";
+    var billType = Model.BillType;
+    var menuAlias = Context.Request.Query["menu"].ToString();
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+    var title = billType switch
+    {
+        "SALE" => "Sales Voucher",
+        "PURCHASE" => "Purchase Voucher",
+        "SALE_RETURN" => "Sales Return - Credit Note",
+        "PURCHASE_RETURN" => "Purchase Return - Debit Note",
+        _ => "Voucher"
+    };
+    var saveLabel = billType switch
+    {
+        "SALE_RETURN" => "Save Sales Return",
+        "PURCHASE_RETURN" => "Save Purchase Return",
+        _ => $"Save {label} bill"
+    };
+    ViewData["Title"] = title;
+    ViewData["HideLayoutPageHeader"] = true;
+}
+
+<div class="bill-print-area">
+    <div class="alert d-none" id="billSaveAlert" role="alert" aria-live="assertive"></div>
+    <form asp-area="Billing" asp-controller="Bill" asp-action="Create" method="post"
+          id="billCreateForm" class="needs-validation" novalidate
+          data-company-state="@Model.CompanyStateCode" data-bill-label="@label"
+          data-can-export="@((permissions?.CanExport == true).ToString().ToLowerInvariant())"
+          data-can-update="@((permissions?.CanUpdate == true).ToString().ToLowerInvariant())"
+          asp-route-menu="@menuAlias"
+          data-print-url="@Url.Action("Print", "Bill", new { area = "Billing", billType, menu = menuAlias })"
+          data-dispatch-url="@Url.Action("Dispatch", "Bill", new { area = "Billing", billType, menu = menuAlias })"
+          data-return-sources-url="@Url.Action("ReturnSources", "Bill", new { area = "Billing", menu = menuAlias })"
+          data-return-lines-url="@Url.Action("ReturnLines", "Bill", new { area = "Billing", menu = menuAlias })">
+        @Html.AntiForgeryToken()
+        <input asp-for="BillType" type="hidden" />
+        <input asp-for="SubType" type="hidden" />
+        <input asp-for="BrowserGrandTotal" type="hidden" class="bill-browser-grand" />
+        @if (isReturn)
+        {
+            <input asp-for="OriginalVoucherId" type="hidden" id="OriginalVoucherId" />
+        }
+        @if (branchContext is not null)
+        {
+            @await Html.PartialAsync("_BranchSelector", branchContext)
+            @if (!branchContext.CanSelectBranch)
+            {
+                <input type="hidden" name="BCode" value="@branchContext.BCode" />
+            }
+        }
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+                <h1 class="h5 mb-0 mr-2 w-auto flex-grow-1">@title</h1>
+                <a class="btn btn-success" asp-area="Billing" asp-controller="Bill" asp-action="Index"
+                   asp-route-billType="@billType" asp-route-menu="@menuAlias">Entry List</a>
+            </div>
+            <div class="card-body p-3">
+
+        @if (billType == "SALE")
+        {
+            <section class="bill-company-qr card shadow-sm border-0 mb-3" aria-label="Company payment QR code">
+                <div class="card-body d-flex align-items-center py-2">
+                    @if (!string.IsNullOrWhiteSpace(Model.CompanyQrPath))
+                    {
+                        <img src="@Model.CompanyQrPath" alt="Company QR code" class="bill-company-qr-image mr-3" />
+                        <div>
+                            <strong>Company QR code</strong>
+                            <div class="small text-muted">Scan QR</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="badge badge-warning">No QR code set. Add it in Company Profile.</span>
+                    }
+                </div>
+            </section>
+        }
+
+        @{
+            var partyOptions = Model.Parties.Select(party => new SelectListItem(party.Name, party.Id.ToString()));
+            var stateOptions = new[] { "Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Delhi" }.Select(state => new SelectListItem(state,state));
+            var paymentOptions = Model.PaymentModes.Select(mode => new SelectListItem(mode.Name, mode.Id.ToString()));
+            var bankOptions = Model.Banks.Select(bank => new SelectListItem(bank.Name, bank.Id.ToString()));
+            var vehicleOptions = Model.Vehicles.Select(vehicle => new SelectListItem(vehicle.Name, vehicle.Id.ToString()));
+            var headerFields = isSale ? SalesVoucherFieldMap.Fields.Take(31).ToArray() : PurchaseVoucherFieldMap.Fields.Take(27).ToArray();
+            var salesVoucher = isSale;
+            var headerMap = new TallyFieldMapRenderModel
+            {
+                Fields = headerFields,
+                IdPrefix = "billHeader",
+                ValuesByOrder = salesVoucher
+                    ? new Dictionary<int, object?> {
+                        [1]=Model.PartyId,[11]="Assigned on save",[12]=Model.Date,[13]=Model.ReferenceNo,[14]=Model.ReferenceDate,
+                        [15]=Model.Dispatch.BuyersOrderNo,[16]=Model.Dispatch.BuyersOrderDate,[17]=Model.TermsOfPayment,[18]=Model.TermsOfDelivery,
+                        [19]=Model.Dispatch.DispatchDocNo,[20]=Model.Dispatch.DeliveryNoteDate,[21]=Model.Dispatch.DispatchedThrough,
+                        [22]=Model.Dispatch.Destination,[23]=Model.Dispatch.TransporterName,[24]=Model.Dispatch.LrRrNo,
+                        [25]=Model.Dispatch.LrRrDate,[26]=Model.VehicleId,[27]=Model.PaymentModeId,[28]=Model.BankAccountId,
+                        [30]=Model.InstrumentNo,[31]=Model.InstrumentDate,[7]=Model.ConsigneeName,
+                        [8]=Model.ConsigneeAddress,[9]=Model.ConsigneeGstin,[10]=Model.ConsigneeState
+                    }
+                    : new Dictionary<int, object?> {
+                        [1]=Model.PartyId,[7]="Assigned on save",[8]=Model.Date,[9]=Model.ReferenceNo,[10]=Model.ReferenceDate,
+                        [11]=Model.Dispatch.BuyersOrderNo,[12]=Model.Dispatch.BuyersOrderDate,[13]=Model.TermsOfPayment,
+                        [14]=Model.TermsOfDelivery,[15]=Model.Dispatch.DispatchDocNo,[16]=Model.Dispatch.DeliveryNoteDate,
+                        [17]=Model.Dispatch.DispatchedThrough,[18]=Model.Dispatch.Destination,[19]=Model.Dispatch.TransporterName,
+                        [20]=Model.Dispatch.LrRrNo,[21]=Model.Dispatch.LrRrDate,[22]=Model.VehicleId,[23]=Model.PaymentModeId,
+                        [24]=Model.BankAccountId,[26]=Model.InstrumentNo,[27]=Model.InstrumentDate
+                    },
+                InputNamesByOrder = salesVoucher
+                    ? new Dictionary<int, string> {
+                        [1]="PartyId",[6]="PlaceOfSupply",[7]="ConsigneeName",[8]="ConsigneeAddress",[9]="ConsigneeGstin",
+                        [10]="ConsigneeState",[12]="Date",[13]="ReferenceNo",[14]="ReferenceDate",
+                        [15]="Dispatch.BuyersOrderNo",[16]="Dispatch.BuyersOrderDate",[17]="TermsOfPayment",
+                        [18]="TermsOfDelivery",[19]="Dispatch.DispatchDocNo",[20]="Dispatch.DeliveryNoteDate",
+                        [21]="Dispatch.DispatchedThrough",[22]="Dispatch.Destination",[23]="Dispatch.TransporterName",
+                        [24]="Dispatch.LrRrNo",[25]="Dispatch.LrRrDate",[26]="VehicleId",[27]="PaymentModeId",
+                        [28]="BankAccountId",[30]="InstrumentNo",[31]="InstrumentDate"
+                    }
+                    : new Dictionary<int, string> {
+                        [1]="PartyId",[6]="PlaceOfSupply",[8]="Date",[9]="ReferenceNo",[10]="ReferenceDate",
+                        [11]="Dispatch.BuyersOrderNo",[12]="Dispatch.BuyersOrderDate",[13]="TermsOfPayment",
+                        [14]="TermsOfDelivery",[15]="Dispatch.DispatchDocNo",[16]="Dispatch.DeliveryNoteDate",
+                        [17]="Dispatch.DispatchedThrough",[18]="Dispatch.Destination",[19]="Dispatch.TransporterName",
+                        [20]="Dispatch.LrRrNo",[21]="Dispatch.LrRrDate",[22]="VehicleId",[23]="PaymentModeId",
+                        [24]="BankAccountId",[26]="InstrumentNo",[27]="InstrumentDate"
+                    },
+                IdsByOrder = salesVoucher
+                    ? new Dictionary<int, string> { [1]="PartyId", [11]="voucherNumber" }
+                    : new Dictionary<int, string> { [1]="PartyId", [7]="voucherNumber" },
+                OptionsByOrder = salesVoucher
+                    ? new Dictionary<int, IEnumerable<SelectListItem>> {
+                        [1]=partyOptions,[6]=stateOptions,[10]=stateOptions,[26]=vehicleOptions,[27]=paymentOptions,[28]=bankOptions
+                    }
+                    : new Dictionary<int, IEnumerable<SelectListItem>> {
+                        [1]=partyOptions,[6]=stateOptions,[22]=vehicleOptions,[23]=paymentOptions,[24]=bankOptions
+                    }
+            };
+        }
+        <partial name="_TallyFieldMap" model="headerMap" />
+
+        @if (isReturn)
+        {
+            <section class="card shadow-sm border-0 mb-3" aria-labelledby="billReturnSourceTitle">
+                <div class="card-header bg-white"><h2 class="h6 mb-0" id="billReturnSourceTitle">Original bill</h2></div>
+                <div class="card-body">
+                    <label for="billReturnSource">Return against bill *</label>
+                    <select id="billReturnSource" class="form-control" required disabled>
+                        <option value="">Select a branch and party first</option>
+                    </select>
+                    <small class="form-text text-muted">Eligible items and their remaining return quantities are filled from the selected bill. Reduce a quantity for a partial return.</small>
+                    <div class="invalid-feedback">Select an original bill.</div>
+                </div>
+            </section>
+        }
+
+        <div class="row ">
+            <div class="col-12">
+                <section class="card shadow-sm border-0 h-100" aria-labelledby="billItemsTitle">
+                    <div class="card-header bg-white">
+                        <h2 class="h6 mb-0" id="billItemsTitle">Items</h2>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-striped table-sm align-middle text-nowrap mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col">Particulars</th>
+                                        <th scope="col">HSN/SAC</th>
+                                        <th scope="col">Godown</th>
+                                        <th scope="col">Quantity</th>
+                                        <th scope="col">Alt. Quantity</th>
+                                        <th scope="col">Rate</th>
+                                        <th scope="col">Per</th>
+                                        <th scope="col">Disc % / Rs</th>
+                                        <th scope="col" class="text-right">Amount</th>
+                                        <th scope="col" class="text-right">GST Rate</th>
+                                        <th scope="col" class="text-center" aria-label="Remove item"></th>
+                                    </tr>
+                                </thead>
+                                <tbody id="billLines">
+                                    @for (var index = 0; index < Model.Lines.Count; index++)
+                                    {
+                                        var line = Model.Lines[index];
+                                        <tr>
+                                            <td>
+                                                <select name="Lines[@index].ItemId" class="form-control bill-item" required>
+                                                    <option value="">Select an item</option>
+                                                    @foreach (var item in Model.Items)
+                                                    {
+                                                        <option value="@item.Id" data-unit="@item.Unit"
+                                                                data-secondary-unit="@item.SecondaryUnit"
+                                                                data-primary-unit-id="@item.PrimaryUnitId"
+                                                                data-secondary-unit-id="@item.SecondaryUnitId"
+                                                                data-primary-base-qty="@item.PrimaryBaseQuantity.ToString(CultureInfo.InvariantCulture)"
+                                                                data-secondary-base-qty="@item.SecondaryBaseQuantity?.ToString(CultureInfo.InvariantCulture)"
+                                                                data-conversion-factor="@item.ConversionFactor?.ToString(CultureInfo.InvariantCulture)"
+                                                                data-sale-rate="@item.SaleRate.ToString(CultureInfo.InvariantCulture)"
+                                                                data-sale-rate-unit="@item.SaleRateUnit"
+                                                                data-sale-rate-unit-base-qty="@item.SaleRateUnitBaseQuantity.ToString(CultureInfo.InvariantCulture)"
+                                                                data-purchase-rate="@item.PurchaseRate.ToString(CultureInfo.InvariantCulture)"
+                                                                data-purchase-rate-unit="@item.PurchaseRateUnit"
+                                                                data-purchase-rate-unit-base-qty="@item.PurchaseRateUnitBaseQuantity.ToString(CultureInfo.InvariantCulture)"
+                                                                data-cgst-rate="@item.CgstRate.ToString(CultureInfo.InvariantCulture)"
+                                                                data-sgst-rate="@item.SgstRate.ToString(CultureInfo.InvariantCulture)"
+                                                                data-igst-rate="@item.IgstRate.ToString(CultureInfo.InvariantCulture)"
+                                                                selected="@(line.ItemId == item.Id)">@item.Name (@item.Unit)</option>
+                                                    }
+                                                </select>
+                                                <div class="invalid-feedback">Select an item.</div>
+                                            </td>
+                                            <td><input class="form-control bill-hsn" readonly /></td>
+                                            <td><input class="form-control" value="Main Location" readonly /></td>
+                                            <td>
+                                                <input type="number" step="0.001" min="0.001"
+                                                       value="@line.Quantity.ToString("0.###", CultureInfo.InvariantCulture)"
+                                                       class="form-control text-right bill-quantity" required />
+                                                <input type="hidden" name="Lines[@index].Quantity"
+                                                       value="@line.Quantity.ToString("0.###", CultureInfo.InvariantCulture)"
+                                                       class="bill-server-quantity" />
+                                                <div class="invalid-feedback">Enter a quantity.</div>
+                                            </td>
+                                            <td>
+                                                <input name="Lines[@index].SecondaryQuantity" type="number" step="0.001" min="0"
+                                                       value="@line.SecondaryQuantity?.ToString("0.###", CultureInfo.InvariantCulture)"
+                                                       class="form-control text-right bill-secondary-quantity" />
+                                                <small class="form-text text-muted bill-secondary-unit"></small>
+                                                <input type="hidden" name="Lines[@index].UnitQuantitiesJson" class="bill-unit-quantities" value="" />
+                                                <input type="hidden" name="Lines[@index].BrowserBaseQuantity" class="bill-browser-base" value="" />
+                                                <input type="hidden" name="Lines[@index].RateUnitId" class="bill-rate-unit-id" value="" />
+                                            </td>
+                                            <td>
+                                                <div class="input-group">
+                                                    <div class="input-group-prepend"><span class="input-group-text">₹</span></div>
+                                                    <input name="Lines[@index].Rate" type="text" inputmode="decimal" pattern="[0-9,]+(\.[0-9]{1,2})?"
+                                                           value="@line.Rate.ToString("0.00", CultureInfo.InvariantCulture)"
+                                                           class="form-control text-right bill-money bill-rate" required />
+                                                    <div class="input-group-append"><span class="input-group-text">.00</span></div>
+                                                </div>
+                                                <div class="invalid-feedback">Enter a valid rate.</div>
+                                            </td>
+                                            <td><input class="form-control bill-per-unit" readonly /></td>
+                                            <td>
+                                                <input name="Lines[@index].DiscountPercent" type="number" min="0" max="100" step="0.01"
+                                                       value="@line.DiscountPercent?.ToString("0.##", CultureInfo.InvariantCulture)"
+                                                       class="form-control text-right bill-discount-percent mb-1" />
+                                                <input name="Lines[@index].DiscountAmount" type="text" inputmode="decimal" pattern="[0-9,]+(\.[0-9]{1,2})?"
+                                                       value="@line.DiscountAmount.ToString("0.00", CultureInfo.InvariantCulture)"
+                                                       class="form-control text-right bill-money bill-discount" required />
+                                                <div class="invalid-feedback">Enter a valid discount.</div>
+                                            </td>
+                                            <td class="text-right text-nowrap font-weight-bold bill-line-amount">0.00</td>
+                                            <td class="text-right text-nowrap bill-line-tax-rate">0.00%</td>
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-bill-line" aria-label="Remove item">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white text-right">
+                        @if (!isReturn)
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-primary" id="addBillLine">
+                                <i class="bi bi-plus-lg mr-1" aria-hidden="true"></i>Add item
+                            </button>
+                        }
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-12 col-lg-4 ml-lg-auto">
+                <section class="card shadow-sm border-0" aria-labelledby="billTotalsTitle">
+                    <div class="card-header bg-white"><h2 class="h6 mb-0" id="billTotalsTitle">Bill totals</h2></div>
+                    <div class="card-body">
+                        <dl class="row mb-0">
+                            <dt class="col-7 font-weight-normal text-muted">Taxable</dt><dd class="col-5 text-right bill-total-taxable">₹0.00</dd>
+                            <dt class="col-7 font-weight-normal text-muted">CGST</dt><dd class="col-5 text-right bill-total-cgst">₹0.00</dd>
+                            <dt class="col-7 font-weight-normal text-muted">SGST</dt><dd class="col-5 text-right bill-total-sgst">₹0.00</dd>
+                            <dt class="col-7 font-weight-normal text-muted">IGST</dt><dd class="col-5 text-right bill-total-igst">₹0.00</dd>
+                            <dt class="col-7 font-weight-normal text-muted">Round off</dt><dd class="col-5 text-right bill-total-roundoff">₹0.00</dd>
+                            <dt class="col-7 h5 font-weight-bold border-top pt-3">Grand total</dt><dd class="col-5 text-right h5 font-weight-bold border-top pt-3 bill-total-grand">₹0.00</dd>
+                        </dl>
+                        <div class="border-top mt-3 pt-3">
+                            <div class="small text-muted mb-1">Amount in words</div>
+                            <div class="font-weight-bold bill-amount-words">Rupees Zero Only</div>
+                        </div>
+                    </div>
+                </section>
+                <section class="card shadow-sm border-0 mt-3" aria-labelledby="billPaymentTitle">
+                    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
+                        <h2 class="h6 mb-0" id="billPaymentTitle">Payment</h2>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Payment shortcuts">
+                            <button type="button" class="btn btn-outline-primary" id="billFullCash">Full cash</button>
+                            <button type="button" class="btn btn-outline-primary" id="billFullBank">Full bank</button>
+                            <button type="button" class="btn btn-outline-secondary" id="billAllUdhar">All udhar</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="billCashAmount">Cash</label>
+                            <input id="billCashAmount" type="number" min="0" step="0.01" value="0.00" class="form-control text-right bill-cash-amount" />
+                        </div>
+                        <div id="billBankSplits">
+                            <div class="bill-bank-split border rounded p-2 mb-2">
+                                <div class="form-group">
+                                    <label>Bank / UPI / Cheque mode</label>
+                                    <select class="form-control bill-bank-mode">
+                                        <option value="">Select mode</option>
+                                        @foreach (var mode in Model.PaymentModes.Where(mode => mode.Kind is not null
+                                            ? mode.Kind is "BANK" or "UPI" or "CHEQUE"
+                                            : mode.Name.Contains("Bank", StringComparison.OrdinalIgnoreCase) ||
+                                              mode.Name.Contains("UPI", StringComparison.OrdinalIgnoreCase) ||
+                                              mode.Name.Contains("Cheque", StringComparison.OrdinalIgnoreCase)))
+                                        {
+                                            <option value="@mode.Id">@mode.Name</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Bank account</label>
+                                    <select class="form-control bill-bank-account">
+                                        <option value="">Select bank account</option>
+                                        @foreach (var bank in Model.Banks)
+                                        {
+                                            <option value="@bank.Id">@bank.Name</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Amount</label>
+                                    <input type="number" min="0" step="0.01" value="0.00" class="form-control text-right bill-bank-amount" />
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label>Reference</label>
+                                    <input type="text" maxlength="80" class="form-control bill-bank-reference" />
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="billAddBankSplit">+ Add another</button>
+                        <dl class="row mt-3 mb-0">
+                            <dt class="col-7 font-weight-normal">Total paid</dt><dd class="col-5 text-right bill-payment-paid">₹0.00</dd>
+                            <dt class="col-7 font-weight-bold">Udhar (automatic)</dt><dd class="col-5 text-right font-weight-bold bill-payment-udhar">₹0.00</dd>
+                        </dl>
+                        <div id="billPaymentWarning" class="alert alert-warning mt-3 d-none" role="alert"></div>
+                        <div id="billPaymentHidden"></div>
+                        <select class="d-none" id="billPaymentModeOptions" aria-hidden="true">
+                            @foreach (var mode in Model.PaymentModes)
+                            {
+                                <option value="@mode.Id" data-kind="@mode.Kind">@mode.Name</option>
+                            }
+                        </select>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        </div>
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center d-print-none">
+            <span class="small text-muted">Shortcut: <kbd>Ctrl</kbd> + <kbd>S</kbd> to post · <kbd>Esc</kbd> to cancel</span>
+            <div class="d-flex flex-wrap">
+                <a class="btn btn-outline-secondary mr-2 mb-2" id="cancelBill" asp-area="Billing" asp-controller="Bill" asp-action="Index" asp-route-billType="@billType" asp-route-menu="@menuAlias">Cancel</a>
+                <button class="btn btn-outline-secondary mr-2 mb-2 d-none" type="button" id="printBill">
+                    <i class="bi bi-printer mr-1" aria-hidden="true"></i>Print
+                </button>
+                <a class="btn btn-outline-dark mr-2 mb-2 d-none" id="printBillPdf" target="_blank" rel="noopener">
+                    <i class="bi bi-file-earmark-pdf mr-1" aria-hidden="true"></i>Download PDF
+                </a>
+                <a class="btn btn-outline-secondary mr-2 mb-2 d-none" id="editDispatchDetails">
+                    <i class="bi bi-truck mr-1" aria-hidden="true"></i>Edit report details
+                </a>
+                <button class="btn btn-primary mb-2" type="submit" id="saveBill">
+                    <i class="bi bi-check2-circle mr-1" aria-hidden="true"></i>@saveLabel
+                </button>
+            </div>
+        </div>
+        </div>
+    </form>
+</div>
+
+<div class="modal fade" id="quickPartyModal" tabindex="-1" role="dialog" aria-labelledby="quickPartyTitle" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="quickPartyTitle">New party</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button></div>
+            <form id="quickPartyForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="form-group"><label>Name *</label><input class="form-control" name="name" maxlength="200" required /></div>
+                    <div class="form-group"><label>Mobile</label><input class="form-control" name="mobile" maxlength="30" /></div>
+                    <div class="form-group"><label>GSTIN</label><input class="form-control" name="gstin" maxlength="15" /></div>
+                    <div class="form-group"><label>State</label><select class="form-control" name="state"><option value="">Select state</option>@foreach(var state in (IReadOnlyList<BizLayer.AppModel.PartyLocationOption>)ViewBag.QuickAddStates){<option value="@state.Name">@state.Name</option>}</select></div>
+                    <div class="form-group"><label>City</label><input class="form-control" name="city" maxlength="100" /></div>
+                    @if (billType=="SALE")
+                    {
+                        <div class="form-row"><div class="col form-group"><label>Credit limit</label><input class="form-control" name="creditLimit" type="number" min="0" step="0.01" value="0" /></div><div class="col form-group"><label>Credit days</label><input class="form-control" name="creditDays" type="number" min="0" step="1" value="0" /></div></div>
+                    }
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Create party</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="quickProductModal" tabindex="-1" role="dialog" aria-labelledby="quickProductTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="quickProductTitle">New product</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button></div>
+            <form id="quickProductForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="form-row">
+                        <div class="col-md-6 form-group"><label>Name *</label><input class="form-control" name="name" maxlength="200" required /></div>
+                        <div class="col-md-6 form-group"><label>Category *</label><select class="form-control" name="categoryId" required><option value="">Select category</option>@foreach(var category in (IReadOnlyList<BizLayer.AppModel.ItemCategoryInfo>)ViewBag.QuickAddCategories){<option value="@category.Id">@category.Name</option>}</select></div>
+                        <div class="col-md-4 form-group"><label>HSN</label><input class="form-control" name="hsn" maxlength="10" /></div>
+                        <div class="col-md-4 form-group"><label>GST slab *</label><select class="form-control" name="taxRateId" required><option value="">Select GST slab</option>@foreach(var tax in (IReadOnlyList<(int Id,string Name)>)ViewBag.QuickAddTaxOptions){<option value="@tax.Id">@tax.Name</option>}</select></div>
+                        <div class="col-md-4 form-group"><label>Base unit *</label><div class="input-group"><select class="form-control" name="baseUnitId" required><option value="">Select unit</option>@foreach(var unit in (IReadOnlyList<BizLayer.AppModel.UnitInfo>)ViewBag.QuickAddUnits){<option value="@unit.UnitId">@unit.Name (@unit.Symbol)</option>}</select><div class="input-group-append"><button type="button" class="btn btn-outline-primary" id="quickAddUnitButton">+ New</button></div></div></div>
+                        <div class="col-md-3 form-group"><label>Purchase rate</label><input class="form-control" name="purchaseRate" type="number" min="0" step="0.01" value="0" /></div>
+                        <div class="col-md-3 form-group"><label>Sale rate</label><input class="form-control" name="saleRate" type="number" min="0" step="0.01" value="0" /></div>
+                        <div class="col-md-3 form-group"><label>Reorder level</label><input class="form-control" name="reorderLevel" type="number" min="0" step="0.001" value="0" /></div>
+                        <div class="col-md-3 form-group"><label>Extra units</label><input class="form-control" name="extraUnitsJson" placeholder="Optional JSON" /></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Create product</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="quickUnitModal" tabindex="-1" role="dialog" aria-labelledby="quickUnitTitle" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="quickUnitTitle">New unit</h5><button type="button" class="close" data-dismiss="modal" aria-label="Close"><span>&times;</span></button></div>
+            <form id="quickUnitForm">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <div class="form-group"><label>Name *</label><input class="form-control" name="name" maxlength="50" required /></div>
+                    <div class="form-group"><label>Symbol *</label><input class="form-control" name="symbol" maxlength="20" required /></div>
+                    <div class="form-group"><label>Decimal places</label><select class="form-control" name="decimalPlaces"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3" selected>3</option></select></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Create unit</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<template id="billLineTemplate">
+    <tr>
+        <td>
+            <select name="Lines[__index__].ItemId" class="form-control bill-item" required>
+                <option value="">Select an item</option>
+                @foreach (var item in Model.Items)
+                {
+                    <option value="@item.Id" data-unit="@item.Unit"
+                            data-secondary-unit="@item.SecondaryUnit"
+                            data-primary-unit-id="@item.PrimaryUnitId"
+                            data-secondary-unit-id="@item.SecondaryUnitId"
+                            data-primary-base-qty="@item.PrimaryBaseQuantity.ToString(CultureInfo.InvariantCulture)"
+                            data-secondary-base-qty="@item.SecondaryBaseQuantity?.ToString(CultureInfo.InvariantCulture)"
+                            data-conversion-factor="@item.ConversionFactor?.ToString(CultureInfo.InvariantCulture)"
+                            data-sale-rate="@item.SaleRate.ToString(CultureInfo.InvariantCulture)"
+                            data-sale-rate-unit="@item.SaleRateUnit"
+                            data-sale-rate-unit-base-qty="@item.SaleRateUnitBaseQuantity.ToString(CultureInfo.InvariantCulture)"
+                            data-purchase-rate="@item.PurchaseRate.ToString(CultureInfo.InvariantCulture)"
+                            data-purchase-rate-unit="@item.PurchaseRateUnit"
+                            data-purchase-rate-unit-base-qty="@item.PurchaseRateUnitBaseQuantity.ToString(CultureInfo.InvariantCulture)"
+                            data-cgst-rate="@item.CgstRate.ToString(CultureInfo.InvariantCulture)"
+                            data-sgst-rate="@item.SgstRate.ToString(CultureInfo.InvariantCulture)"
+                            data-igst-rate="@item.IgstRate.ToString(CultureInfo.InvariantCulture)">@item.Name (@item.Unit)</option>
+                }
+            </select>
+            <input type="hidden" class="bill-return-item-id" />
+            <div class="invalid-feedback">Select an item.</div>
+        </td>
+        <td><input class="form-control bill-hsn" readonly /></td>
+        <td><input class="form-control" value="Main Location" readonly /></td>
+        <td><input type="number" step="0.001" min="0.001" value="1" class="form-control text-right bill-quantity" required /><input type="hidden" name="Lines[__index__].Quantity" value="1" class="bill-server-quantity" /><div class="invalid-feedback">Enter a quantity.</div></td>
+        <td>
+            <input name="Lines[__index__].SecondaryQuantity" type="number" step="0.001" min="0" class="form-control text-right bill-secondary-quantity" />
+            <small class="form-text text-muted bill-secondary-unit"></small>
+            <input type="hidden" name="Lines[__index__].UnitQuantitiesJson" class="bill-unit-quantities" value="" />
+            <input type="hidden" name="Lines[__index__].BrowserBaseQuantity" class="bill-browser-base" value="" />
+            <input type="hidden" name="Lines[__index__].RateUnitId" class="bill-rate-unit-id" value="" />
+        </td>
+        <td>
+            <div class="input-group">
+                <div class="input-group-prepend"><span class="input-group-text">₹</span></div>
+                <input name="Lines[__index__].Rate" type="text" inputmode="decimal" pattern="[0-9,]+(\.[0-9]{1,2})?" value="0.00" class="form-control text-right bill-money bill-rate" required />
+                <div class="input-group-append"><span class="input-group-text">.00</span></div>
+            </div>
+            <div class="invalid-feedback">Enter a valid rate.</div>
+        </td>
+        <td><input class="form-control bill-per-unit" readonly /></td>
+        <td>
+            <input name="Lines[__index__].DiscountPercent" type="number" min="0" max="100" step="0.01" class="form-control text-right bill-discount-percent mb-1" />
+            <input name="Lines[__index__].DiscountAmount" type="text" inputmode="decimal" pattern="[0-9,]+(\.[0-9]{1,2})?" value="0.00" class="form-control text-right bill-money bill-discount" required />
+            <div class="invalid-feedback">Enter a valid discount.</div>
+        </td>
+        <td class="text-right text-nowrap font-weight-bold bill-line-amount">0.00</td>
+        <td class="text-right text-nowrap bill-line-tax-rate">0.00%</td>
+        <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-bill-line" aria-label="Remove item"><i class="bi bi-trash" aria-hidden="true"></i></button></td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script src="~/js/bill.create.js" asp-append-version="true"></script>
+}

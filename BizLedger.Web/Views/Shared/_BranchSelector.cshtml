@@ -1,0 +1,26 @@
+@model BizLayer.AppModel.BranchContextInfo
+@{
+    var selectorId = ViewData["BranchSelectorId"] as string ?? "branchFilter";
+    var selectorName = ViewData["BranchSelectorName"] as string ?? "bCode";
+    var selectorLabel = ViewData["BranchSelectorLabel"] as string ?? "Branch";
+    var selectorClass = ViewData["BranchSelectorClass"] as string ?? "form-group";
+    var requireOneBranch = ViewData["RequireOneBranch"] as bool? == true;
+}
+<div class="@selectorClass">
+    <label for="@selectorId">@selectorLabel</label>
+    <select id="@selectorId" name="@selectorName" class="form-control"
+            disabled="@(!Model.CanSelectBranch)" required="@requireOneBranch">
+        @if (requireOneBranch && Model.CanSelectBranch && Model.BCode is null)
+        {
+            <option value="" selected>Select one branch</option>
+        }
+        @foreach (var branch in Model.Branches)
+        {
+            if (!requireOneBranch || branch.BCode is not null)
+            {
+                <option value="@branch.BCode"
+                        selected="@(Model.BCode == branch.BCode ? "selected" : null)">@branch.Name</option>
+            }
+        }
+    </select>
+</div>

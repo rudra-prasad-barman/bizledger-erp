@@ -1,0 +1,66 @@
+@model BizLayer.AppModel.DistributorInfo
+<div class="row">
+    <div class="col-12 col-md-6">
+        <label class="form-label">Name <span class="text-danger">*</span></label>
+        <input class="form-control" name="Name" value="@Model.Name" maxlength="200" required />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">Distributor code</label>
+        <input class="form-control" name="Code" value="@Model.Code" maxlength="30" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">Proprietor name</label>
+        <input class="form-control" name="ProprietorName" value="@Model.ProprietorName" maxlength="150" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">Address</label>
+        <textarea class="form-control" name="Address" rows="2">@Model.Address</textarea>
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">City</label>
+        <input class="form-control" name="City" value="@Model.City" maxlength="80" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">PIN code</label>
+        <input class="form-control" name="PinCode" value="@Model.PinCode" maxlength="10" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">State</label>
+        <input class="form-control" name="StateName" value="@Model.StateName" maxlength="60" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">State code</label>
+        <input class="form-control" name="StateCode" value="@Model.StateCode" maxlength="2" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">GSTIN</label>
+        <input class="form-control" name="Gstin" value="@Model.Gstin" maxlength="15" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">PAN</label>
+        <input class="form-control" name="Pan" value="@Model.Pan" maxlength="10" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">Mobile</label>
+        <input class="form-control" name="Mobile" value="@Model.Mobile" maxlength="30" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">Email</label>
+        <input class="form-control" type="email" name="Email" value="@Model.Email" maxlength="150" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">ICard number</label>
+        <input class="form-control" name="ICardNo" value="@Model.ICardNo" maxlength="30" />
+    </div>
+    <div class="col-12 col-md-6">
+        <label class="form-label">ICard valid till</label>
+        <input class="form-control" type="date" name="ICardValidTill" value="@Model.ICardValidTill?.ToString("yyyy-MM-dd")" />
+    </div>
+    <div class="col-12">
+        <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="IsActive" value="true" @(Model.IsActive ? "checked" : "") />
+            <input type="hidden" name="IsActive" value="false" />
+            <label class="form-check-label">Active</label>
+        </div>
+    </div>
+</div>

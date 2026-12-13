@@ -1,0 +1,45 @@
+@model BackupStatusViewModel
+@{
+    ViewData["Title"] = "Backup";
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">Backup and restore</h1>
+        <p class="text-muted mb-0">Review the database protection plan for this installation.</p>
+    </div>
+</div>
+<div class="alert alert-warning">
+    Backup execution is not configured in this development phase. This screen does not create, download, or restore database files.
+</div>
+<div class="row ">
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted">Environment</div>
+            <div class="h5 mt-2">@Model.Environment</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted">Nightly backup schedule</div>
+            <div class="h5 mt-2">@Model.ScheduleStatus</div>
+        </div></div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="text-muted">Restore test</div>
+            <div class="h5 mt-2">@Model.RestoreTestStatus</div>
+        </div></div>
+    </div>
+</div>
+<section class="card mt-4">
+    <div class="card-header"><h2 class="h5 mb-0">Hosting backup requirements</h2></div>
+    <div class="card-body">
+        <ul class="mb-0">
+            <li>Configure a nightly PostgreSQL <code>pg_dump</code> backup.</li>
+            <li>Retain backups for @Model.RetentionDays days in a protected location outside the web root.</li>
+            <li>Keep database credentials in the host's secret store or environment configuration.</li>
+            <li>Test restore into a separate scratch database before relying on backups.</li>
+        </ul>
+        <p class="text-muted mt-3 mb-0">Schedule, retention cleanup, and restore validation are part of Phase D hosting; no restore action is exposed in the web application.</p>
+    </div>
+</section>

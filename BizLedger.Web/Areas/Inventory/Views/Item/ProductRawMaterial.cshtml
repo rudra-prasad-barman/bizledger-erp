@@ -1,0 +1,90 @@
+@model BizLayer.ViewModel.Item.ProductRawMaterialMapViewModel
+@{
+    ViewData["Title"] = "Bill of Materials";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var canUpdate = permissions?.CanUpdate == true;
+}
+
+<div class="mb-4">
+    <h1 class="h4 mb-1">Bill of Materials</h1>
+    <p class="text-muted mb-0">Define the raw material quantity used for one product unit.</p>
+</div>
+
+@if (canAdd || canUpdate)
+{
+    <section class="card shadow-sm border-0 mb-4">
+        <div class="card-header bg-white"><h2 class="h6 mb-0" id="itemMappingFormTitle">Add mapping</h2></div>
+        <div class="card-body">
+            <form action="/Item/ProductRawMaterial/Save" method="post" data-erp-ajax data-refresh-on-success id="itemMappingForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="itemMappingId" />
+                <div class="row  align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label" for="itemMappingProduct">Finished Stock Item <span class="text-danger">*</span></label>
+                        <select class="form-control" id="itemMappingProduct" name="productId" required>
+                            <option value="">Select product</option>
+                            @foreach (var item in Model.Products){<option value="@item.Id">@item.Name</option>}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="itemMappingRaw">Raw Material <span class="text-danger">*</span></label>
+                        <select class="form-control" id="itemMappingRaw" name="rawMaterialId" required>
+                            <option value="">Select raw material</option>
+                            @foreach (var item in Model.RawMaterials){<option value="@item.Id">@item.Name</option>}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="itemMappingQuantity">Quantity per Unit <span class="text-danger">*</span></label>
+                        <input class="form-control" id="itemMappingQuantity" name="quantityPerUnit" type="number" min="0.001" step="0.001" required />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label" for="itemMappingUnit">Unit</label>
+                        <input class="form-control" id="itemMappingUnit" value="From raw material" readonly />
+                    </div>
+                    <div class="col-md-2 d-flex">
+                        <button class="btn btn-primary mr-2" type="submit">Save mapping</button>
+                        <button class="btn btn-outline-secondary d-none" id="itemMappingCancelEdit" type="button">Cancel</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+}
+
+<section class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">Mappings</h2>
+        <span class="badge badge-light">@Model.Items.Count records</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>Product</th><th>Raw material</th><th class="text-right">Quantity per product</th>@if (canUpdate){<th class="text-right">Action</th>}</tr></thead>
+            <tbody>
+            @foreach (var item in Model.Items)
+            {
+                <tr>
+                    <td>@item.ProductName</td><td>@item.RawMaterialName</td>
+                    <td class="text-right">@item.QuantityPerUnit.ToString("0.###")</td>
+                    @if (canUpdate)
+                    {
+                        <td class="text-right">
+                            <button class="btn btn-sm btn-outline-primary" type="button"
+                                    data-item-mapping-edit data-id="@item.Id" data-product-id="@item.ProductId"
+                                    data-raw-id="@item.RawMaterialId" data-quantity="@item.QuantityPerUnit">Edit</button>
+                        </td>
+                    }
+                </tr>
+            }
+            @if (Model.Items.Count == 0)
+            {
+                <tr><td class="text-center text-muted py-4" colspan="@(canUpdate ? 4 : 3)">No mappings yet.</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/scripts/item/item-master.js" asp-append-version="true"></script>
+}

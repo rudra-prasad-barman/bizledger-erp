@@ -1,0 +1,69 @@
+@model FleetTripViewModel
+@{
+    ViewData["Title"] = "Record trip";
+}
+<form asp-area="Fleet" asp-controller="Fleet" asp-action="CreateTrip" method="post" data-erp-ajax class="card shadow-sm">
+    @Html.AntiForgeryToken()
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h2 mb-0 mr-2 w-auto flex-grow-1">Record trip</h1>
+        <a asp-area="Fleet" asp-controller="Fleet" asp-action="Trips" class="btn btn-outline-secondary">Back</a>
+    </div>
+    <div class="card-body">
+        <div class="row">
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Date" class="form-label">Trip date</label>
+            <input asp-for="Date" type="date" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="VehicleId" class="form-label">Vehicle</label>
+            <select asp-for="VehicleId" class="form-control" required>
+                <option value="0">Select a vehicle</option>
+                @foreach (var vehicle in Model.Options.Vehicles)
+                {
+                    <option value="@vehicle.Id">@vehicle.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="Amount" class="form-label">Trip income</label>
+            <input asp-for="Amount" type="number" step="0.01" min="0.01" class="form-control" required />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="CustomerId" class="form-label">Customer (optional)</label>
+            <select asp-for="CustomerId" class="form-control">
+                <option value="">Direct cash/bank settlement instead</option>
+                @foreach (var customer in Model.Options.Customers)
+                {
+                    <option value="@customer.Id">@customer.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="SettlementLedgerId" class="form-label">Direct settlement ledger (optional)</label>
+            <select asp-for="SettlementLedgerId" class="form-control">
+                <option value="">Customer account instead</option>
+                @foreach (var ledger in Model.Options.SettlementLedgers)
+                {
+                    <option value="@ledger.Id">@ledger.Name</option>
+                }
+            </select>
+            <div class="form-text">Choose exactly one customer or direct settlement ledger.</div>
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="From" class="form-label">From</label>
+            <input asp-for="From" class="form-control" />
+        </div>
+        <div class="col-12 col-md-6 mb-3">
+            <label asp-for="To" class="form-label">To</label>
+            <input asp-for="To" class="form-control" />
+        </div>
+        <div class="col-12 mb-3">
+            <label asp-for="Remarks" class="form-label">Remarks</label>
+            <textarea asp-for="Remarks" class="form-control" rows="2"></textarea>
+        </div>
+        </div>
+    </div>
+    <div class="card-footer d-flex justify-content-end">
+        <button type="submit" class="btn btn-primary">Post trip</button>
+    </div>
+</form>

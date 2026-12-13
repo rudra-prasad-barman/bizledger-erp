@@ -1,0 +1,352 @@
+@using BizLedger.Web.ViewModels
+@model BizLedger.Web.ViewModels.PortfolioSettingsViewModel
+@{
+    ViewData["Title"] = "Portfolio";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canEdit = permissions?.CanUpdate == true;
+    var categories = new[] { "SUV", "MPV", "SEDAN", "HATCHBACK", "PICKUP", "VAN", "BUS", "LUXURY" };
+    var zoom = Model.Business.LogoZoom.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+
+@section Styles {
+    <link rel="stylesheet" href="~/css/portfolio-admin.css" asp-append-version="true" />
+}
+
+@functions {
+    // One photo box: preview, file picker and the hidden current path. Side photos can be cleared.
+    private void PhotoSlot(string prefix, string field, string label, string? url, bool big, bool clearable)
+    {
+        var hasImage = !string.IsNullOrEmpty(url);
+        <div class="pf-photo @(big ? "pf-photo-main" : "")" data-photo>
+            <div class="pf-photo-frame">
+                <img src="@(hasImage ? url : "")" alt="@label" data-photo-preview @(hasImage ? null : "hidden") />
+                <span class="pf-photo-empty" data-photo-empty @(hasImage ? "hidden" : null)><i class="bi bi-image" aria-hidden="true"></i>No photo</span>
+                <span class="pf-photo-label">@label</span>
+            </div>
+            <input type="hidden" name="@(prefix).@(field)" value="@url" data-photo-path />
+            <div class="pf-photo-actions">
+                <label class="btn btn-sm btn-outline-primary mb-0">
+                    <i class="bi bi-upload" aria-hidden="true"></i> Choose
+                    <input type="file" name="@(prefix).@(field)File" accept=".jpg,.jpeg,.png,.webp" class="pf-file" data-photo-file />
+                </label>
+                @if (clearable)
+                {
+                    <button type="button" class="btn btn-sm btn-link text-danger" data-photo-clear>Remove</button>
+                }
+            </div>
+            <span class="text-danger small" data-valmsg-for="@(prefix).@(field)File"></span>
+        </div>
+    }
+
+    private void CarRow(int index, PortfolioVehicleSettingsViewModel car, string[] categories)
+    {
+        var p = $"Fleet[{index}]";
+        <div class="pf-item" data-row="Fleet">
+            <input type="hidden" name="@(p).Id" value="@car.Id" />
+            <div class="pf-item-head">
+                <span class="pf-item-number">Car <b data-row-number>@(index + 1)</b></span>
+                <strong class="pf-item-title" data-row-title>@(string.IsNullOrEmpty(car.Model) ? "New vehicle" : car.Model)</strong>
+                <div class="pf-item-tools">
+                    <button type="button" class="btn btn-sm btn-light" data-row-move="-1" title="Move up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" data-row-move="1" title="Move down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-row-remove><i class="bi bi-trash3" aria-hidden="true"></i> Remove</button>
+                </div>
+            </div>
+            <div class="pf-car-photos">
+                @{ PhotoSlot(p, "Image", "Main (big) photo", car.Image, true, false); }
+                @{ PhotoSlot(p, "SideImage1", "Small photo 1", car.SideImage1, false, true); }
+                @{ PhotoSlot(p, "SideImage2", "Small photo 2", car.SideImage2, false, true); }
+            </div>
+            <div class="form-row">
+                <div class="form-group col-md-5">
+                    <label>Model name</label>
+                    <input class="form-control" name="@(p).Model" value="@car.Model" maxlength="80" required data-title-source />
+                    <span class="text-danger small" data-valmsg-for="@(p).Model"></span>
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Category (filter)</label>
+                    <input class="form-control" name="@(p).Category" value="@car.Category" maxlength="20" list="pfCategories" required />
+                    <span class="text-danger small" data-valmsg-for="@(p).Category"></span>
+                </div>
+                <div class="form-group col-md-2">
+                    <label>Seats</label>
+                    <input class="form-control" name="@(p).Seats" value="@car.Seats" maxlength="12" />
+                </div>
+                <div class="form-group col-md-4">
+                    <label>Type</label>
+                    <input class="form-control" name="@(p).Type" value="@car.Type" maxlength="80" placeholder="Passenger & field travel" />
+                </div>
+                <div class="form-group col-md-5">
+                    <label>Short description</label>
+                    <input class="form-control" name="@(p).CapacityNote" value="@car.CapacityNote" maxlength="200" />
+                </div>
+                <div class="form-group col-md-3">
+                    <label>Tags (comma-separated)</label>
+                    <input class="form-control" name="@(p).Tags" value="@car.Tags" maxlength="200" />
+                </div>
+            </div>
+        </div>
+    }
+
+    private void FeedRow(int index, PortfolioFeedSettingsViewModel feed)
+    {
+        var p = $"Feeds[{index}]";
+        <div class="pf-item pf-feed-item" data-row="Feeds">
+            <input type="hidden" name="@(p).Id" value="@feed.Id" />
+            <div class="pf-item-head">
+                <span class="pf-item-number">Card <b data-row-number>@(index + 1)</b></span>
+                <strong class="pf-item-title" data-row-title>@(string.IsNullOrEmpty(feed.Name) ? "New feed card" : feed.Name)</strong>
+                <div class="pf-item-tools">
+                    <button type="button" class="btn btn-sm btn-light" data-row-move="-1" title="Move up" aria-label="Move up"><i class="bi bi-arrow-up"></i></button>
+                    <button type="button" class="btn btn-sm btn-light" data-row-move="1" title="Move down" aria-label="Move down"><i class="bi bi-arrow-down"></i></button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" data-row-remove><i class="bi bi-trash3" aria-hidden="true"></i> Remove</button>
+                </div>
+            </div>
+            <div class="pf-feed-body">
+                @{ PhotoSlot(p, "Image", "Card photo", feed.Image, false, true); }
+                <div class="form-row flex-grow-1">
+                    <div class="form-group col-md-6">
+                        <label>Name</label>
+                        <input class="form-control" name="@(p).Name" value="@feed.Name" maxlength="80" required data-title-source />
+                        <span class="text-danger small" data-valmsg-for="@(p).Name"></span>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label>Tag</label>
+                        <input class="form-control" name="@(p).Tag" value="@feed.Tag" maxlength="60" placeholder="Floating · 4 mm" />
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label>Pack size</label>
+                        <input class="form-control" name="@(p).PackSize" value="@feed.PackSize" maxlength="40" placeholder="40 kg bag" />
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label>Price text</label>
+                        <input class="form-control" name="@(p).PriceText" value="@feed.PriceText" maxlength="60" placeholder="Ask for today's price" data-money-group="skip" />
+                    </div>
+                    <div class="form-group col-12 mb-0">
+                        <label>Description</label>
+                        <textarea class="form-control" name="@(p).Description" rows="2" maxlength="300">@feed.Description</textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<div class="pf-admin">
+    <div class="pf-admin-head">
+        <div>
+            <h1 class="h4 mb-1">Portfolio website</h1>
+            <p class="text-muted mb-0">Everything on the public website: cars and their photos, fish-feed cards, texts and contact details.</p>
+        </div>
+        <div class="d-flex flex-wrap" style="gap:.5rem">
+            @{ var unreadMessages = ViewData["UnreadMessages"] as int? ?? 0; }
+            <a class="btn btn-primary" href="/Admin/Portfolio/Messages"><i class="bi bi-envelope" aria-hidden="true"></i> Messages
+                @if (unreadMessages > 0) { <span class="badge badge-light ml-1">@unreadMessages new</span> }</a>
+            <a class="btn btn-outline-primary" href="/site/" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Preview website</a>
+        </div>
+    </div>
+
+    @if (!canEdit)
+    {
+        <div class="alert alert-info" role="status">You have view-only access to portfolio settings.</div>
+    }
+
+    <nav class="pf-tabs" aria-label="Portfolio sections">
+        <a href="#pfCars">Cars (@Model.Fleet.Count)</a>
+        <a href="#pfHero">Top of page</a>
+        <a href="#pfFeeds">Fish feed (@Model.Feeds.Count)</a>
+        <a href="#pfTexts">Section texts</a>
+        <a href="#pfBusiness">Logo &amp; contact</a>
+    </nav>
+
+    <datalist id="pfCategories">
+        @foreach (var category in categories)
+        {
+            <option value="@category"></option>
+        }
+    </datalist>
+
+    <form action="/Admin/Portfolio/Save" method="post" enctype="multipart/form-data" data-erp-ajax id="portfolioForm">
+        @Html.AntiForgeryToken()
+        <fieldset @(canEdit ? null : "disabled")>
+
+            <section class="card pf-card" id="pfCars">
+                <div class="card-header pf-card-head">
+                    <div>
+                        <h2 class="h6 mb-1">Cars (rotating at the top of the website)</h2>
+                        <p class="text-muted small mb-0">Each car has one big photo and two small photos. The website shows one car at a time and moves to the next one every few seconds. Cars are also listed in "Our Vehicle Fleet". Number plates should be blurred before upload.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" data-row-add="Fleet"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add car</button>
+                </div>
+                <div class="card-body" data-rows="Fleet" data-max="@BizLayer.AppModel.PortfolioContentInfo.MaxVehicles" data-min="1">
+                    @for (var index = 0; index < Model.Fleet.Count; index++)
+                    {
+                        CarRow(index, Model.Fleet[index], categories);
+                    }
+                </div>
+                <template data-template="Fleet">@{ CarRow(0, new PortfolioVehicleSettingsViewModel(), categories); }</template>
+            </section>
+
+            <section class="card pf-card" id="pfHero">
+                <div class="card-header pf-card-head">
+                    <div>
+                        <h2 class="h6 mb-1">Top of page</h2>
+                        <p class="text-muted small mb-0">The big heading, the short introduction under the car photos and the booking button.</p>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-8">
+                            <label asp-for="Hero.Title">Big heading</label>
+                            <input asp-for="Hero.Title" class="form-control" />
+                            <span asp-validation-for="Hero.Title" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label asp-for="Hero.SlideSeconds">Seconds per car</label>
+                            <input asp-for="Hero.SlideSeconds" class="form-control" type="number" min="2" max="30" />
+                            <span asp-validation-for="Hero.SlideSeconds" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label asp-for="Hero.IntroTitle">Introduction heading</label>
+                            <input asp-for="Hero.IntroTitle" class="form-control" />
+                            <span asp-validation-for="Hero.IntroTitle" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-5">
+                            <label asp-for="Hero.IntroText">Introduction text</label>
+                            <textarea asp-for="Hero.IntroText" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Hero.IntroText" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label asp-for="Hero.BookButtonText">Booking button text</label>
+                            <input asp-for="Hero.BookButtonText" class="form-control" />
+                            <span asp-validation-for="Hero.BookButtonText" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card pf-card" id="pfFeeds">
+                <div class="card-header pf-card-head">
+                    <div>
+                        <h2 class="h6 mb-1">Fish-feed cards (bottom of the website)</h2>
+                        <p class="text-muted small mb-0">Only the cards added here are shown on the website; items from Item Master are not. Each card has an "Ask price" button; the question arrives in Messages. Leave the list empty to hide the section.</p>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm" data-row-add="Feeds"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add feed card</button>
+                </div>
+                <div class="card-body" data-rows="Feeds" data-max="@BizLayer.AppModel.PortfolioContentInfo.MaxFeeds" data-min="0">
+                    @for (var index = 0; index < Model.Feeds.Count; index++)
+                    {
+                        FeedRow(index, Model.Feeds[index]);
+                    }
+                    <p class="pf-empty text-muted" data-rows-empty @(Model.Feeds.Count == 0 ? null : "hidden")>No fish-feed cards. The section is hidden on the website.</p>
+                </div>
+                <template data-template="Feeds">@{ FeedRow(0, new PortfolioFeedSettingsViewModel()); }</template>
+            </section>
+
+            <section class="card pf-card" id="pfTexts">
+                <div class="card-header pf-card-head"><h2 class="h6 mb-0">Section texts</h2></div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-4">
+                            <label asp-for="Sections.FleetTitle">Fleet heading</label>
+                            <input asp-for="Sections.FleetTitle" class="form-control" />
+                            <span asp-validation-for="Sections.FleetTitle" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label asp-for="Sections.FleetDescription">Fleet text</label>
+                            <textarea asp-for="Sections.FleetDescription" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Sections.FleetDescription" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label asp-for="Sections.FeedTitle">Fish-feed heading</label>
+                            <input asp-for="Sections.FeedTitle" class="form-control" />
+                            <span asp-validation-for="Sections.FeedTitle" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label asp-for="Sections.FeedDescription">Fish-feed text</label>
+                            <textarea asp-for="Sections.FeedDescription" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Sections.FeedDescription" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-4">
+                            <label asp-for="Sections.ContactTitle">Contact heading</label>
+                            <input asp-for="Sections.ContactTitle" class="form-control" />
+                            <span asp-validation-for="Sections.ContactTitle" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-8">
+                            <label asp-for="Sections.ContactDescription">Contact text</label>
+                            <textarea asp-for="Sections.ContactDescription" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Sections.ContactDescription" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-12 mb-0">
+                            <label asp-for="Sections.FooterDescription">Footer text</label>
+                            <textarea asp-for="Sections.FooterDescription" class="form-control" rows="2"></textarea>
+                            <span asp-validation-for="Sections.FooterDescription" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card pf-card" id="pfBusiness">
+                <div class="card-header pf-card-head"><h2 class="h6 mb-0">Logo &amp; contact</h2></div>
+                <div class="card-body">
+                    <div class="pf-logo-row">
+                        <div class="pf-logo-preview" aria-hidden="true">
+                            <span class="pf-logo-tile"><img src="@Model.LogoUrl" alt="" id="pfLogoImage" style="transform: scale(@zoom)" /></span>
+                            <span class="pf-logo-name" id="pfLogoName">@Model.Business.Name</span>
+                        </div>
+                        <div class="form-group mb-0 flex-grow-1">
+                            <label asp-for="Business.LogoZoom">Logo size inside its tile: <b id="pfLogoZoomValue">@(zoom)×</b></label>
+                            <input asp-for="Business.LogoZoom" type="range" min="1" max="3" step="0.05" class="custom-range" value="@zoom" />
+                            <small class="form-text text-muted">The logo sits in a round white emblem on the website. Increase this to cut the empty space round the logo. The logo itself is changed on the <a href="/Master/Branding/Index">Branding</a> page.</small>
+                        </div>
+                    </div>
+                    <div class="form-row mt-3">
+                        <div class="form-group col-md-6">
+                            <label asp-for="Business.Name">Business name</label>
+                            <input asp-for="Business.Name" class="form-control" />
+                            <span asp-validation-for="Business.Name" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="Business.Domain">Website domain</label>
+                            <input asp-for="Business.Domain" class="form-control" />
+                            <span asp-validation-for="Business.Domain" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="Business.OwnerName">Owner / contact name</label>
+                            <input asp-for="Business.OwnerName" class="form-control" />
+                            <span asp-validation-for="Business.OwnerName" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="Business.PhoneDisplay">Phone</label>
+                            <input asp-for="Business.PhoneDisplay" class="form-control" />
+                            <span asp-validation-for="Business.PhoneDisplay" class="text-danger small"></span>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="Business.WhatsappNumber">WhatsApp number (digits only)</label>
+                            <input asp-for="Business.WhatsappNumber" class="form-control" inputmode="numeric" />
+                            <span asp-validation-for="Business.WhatsappNumber" class="text-danger small"></span>
+                            <small class="form-text text-muted">With country code, no spaces or plus sign (for example 91 followed by the 10-digit number). Phone and WhatsApp are kept here for your records only: the website does not show them. Visitors send a message instead (see Messages).</small>
+                        </div>
+                        <div class="form-group col-md-6">
+                            <label asp-for="Business.Address">Address (optional)</label>
+                            <input asp-for="Business.Address" class="form-control" />
+                            <span asp-validation-for="Business.Address" class="text-danger small"></span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </fieldset>
+
+        @if (canEdit)
+        {
+            <div class="pf-save-bar">
+                <span class="text-muted small">Photos: JPG, PNG or WEBP, up to 5 MB each. Wide photos (about 1600 px) look best for the main car photo.</span>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-floppy" aria-hidden="true"></i> Save website</button>
+            </div>
+        }
+    </form>
+</div>
+
+@section Scripts {
+    <script src="~/js/portfolio-admin.js" asp-append-version="true"></script>
+}

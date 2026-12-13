@@ -1,0 +1,119 @@
+@model BizLedger.Web.Areas.HRM.Models.HrmSalaryModel
+@{
+    ViewData["Title"] = "Employee Salary";
+    var gross = Model.BasicSalary + Model.Hra + Model.Allowance;
+    var branchContext = ViewBag.BranchContext as BizLayer.AppModel.BranchContextInfo;
+}
+
+<div class="mb-4">
+    <h1 class="h2 mb-1">Employee Salary</h1>
+    <p class="text-muted mb-0">Maintain effective-dated salary structures.</p>
+</div>
+@if (TempData["StatusMessage"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+@if (branchContext is not null)
+{
+    <form action="/HRM/Salary/Index" method="get" class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h5 mb-0">Branch filter</h2>
+            <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+        </div>
+        <div class="card-body">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+    </form>
+}
+<form action="/HRM/Salary/Save" method="post" class="card mb-4">
+    @Html.AntiForgeryToken()
+    <input asp-for="Id" type="hidden" />
+    <input type="hidden" name="bCode" value="@branchContext?.BCode" />
+    <div class="card-header"><h2 class="h5 mb-0">Salary details</h2></div>
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="form-row">
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label asp-for="EmployeeId" class="col-md-4 col-form-label">Employee <span class="text-danger">*</span></label>
+                    <div class="col-md-8">
+                        <select asp-for="EmployeeId" class="form-control" required>
+                            <option value="">Select employee</option>
+                            @foreach (var option in Model.Employees) { <option value="@option.Id">@option.Name</option> }
+                        </select>
+                        <span asp-validation-for="EmployeeId" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label asp-for="EffectiveFrom" class="col-md-4 col-form-label">Effective from <span class="text-danger">*</span></label>
+                    <div class="col-md-8"><input asp-for="EffectiveFrom" type="date" class="form-control" required /><span asp-validation-for="EffectiveFrom" class="text-danger"></span></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label asp-for="BasicSalary" class="col-md-4 col-form-label">Basic salary <span class="text-danger">*</span></label>
+                    <div class="col-md-8"><input asp-for="BasicSalary" type="number" min="0" step="0.01" class="form-control" required /><span asp-validation-for="BasicSalary" class="text-danger"></span></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label asp-for="Hra" class="col-md-4 col-form-label">HRA</label>
+                    <div class="col-md-8"><input asp-for="Hra" type="number" min="0" step="0.01" class="form-control" /><span asp-validation-for="Hra" class="text-danger"></span></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label asp-for="Allowance" class="col-md-4 col-form-label">Allowance</label>
+                    <div class="col-md-8"><input asp-for="Allowance" type="number" min="0" step="0.01" class="form-control" /><span asp-validation-for="Allowance" class="text-danger"></span></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label asp-for="Deduction" class="col-md-4 col-form-label">Deduction</label>
+                    <div class="col-md-8"><input asp-for="Deduction" type="number" min="0" step="0.01" class="form-control" /><span asp-validation-for="Deduction" class="text-danger"></span></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group row">
+                    <label class="col-md-4 col-form-label" for="GrossSalary">Gross salary</label>
+                    <div class="col-md-8">
+                        <input id="GrossSalary" type="number" class="form-control" value="@gross.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" readonly />
+                        <small class="form-text text-muted">Calculated from basic salary, HRA and allowance.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer text-right">
+        <button type="reset" class="btn btn-secondary">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save salary structure</button>
+    </div>
+</form>
+
+<section class="card">
+    <div class="card-header"><h2 class="h5 mb-0">Salary structures</h2></div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="salaryTable" class="table table-bordered table-striped w-100">
+                <thead class="thead-dark"><tr><th class="text-nowrap">Employee code</th><th class="text-nowrap">Employee</th><th class="text-nowrap">Effective from</th><th class="text-nowrap">Basic</th><th class="text-nowrap">HRA</th><th class="text-nowrap">Allowance</th><th class="text-nowrap">Deduction</th><th class="text-nowrap">Gross</th><th class="text-nowrap">Action</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Salaries)
+                {
+                    <tr><td>@row.EmployeeCode</td><td>@row.EmployeeName</td><td>@row.EffectiveFrom.ToString("yyyy-MM-dd")</td><td>@row.BasicSalary.ToString("N2")</td><td>@row.Hra.ToString("N2")</td><td>@row.Allowance.ToString("N2")</td><td>@row.Deduction.ToString("N2")</td><td>@row.GrossSalary.ToString("N2")</td><td><a class="btn btn-warning text-dark btn-sm" href="/HRM/Salary/Edit/@row.Id?bCode=@branchContext?.BCode">Edit</a></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const salaryInputs = ["BasicSalary", "Hra", "Allowance"].map(id => document.getElementById(id));
+        const grossInput = document.getElementById("GrossSalary");
+        const updateGross = () => grossInput.value = salaryInputs.reduce((total, input) => total + (Number(input.value) || 0), 0).toFixed(2);
+        salaryInputs.forEach(input => input.addEventListener("input", updateGross));
+        erpDataTable("#salaryTable", { serverSide: false, pageLength: 25, order: [] });
+    </script>
+}

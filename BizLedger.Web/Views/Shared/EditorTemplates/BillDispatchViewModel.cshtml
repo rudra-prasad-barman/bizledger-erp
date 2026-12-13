@@ -1,0 +1,171 @@
+@model BizLayer.ViewModel.BillDispatchViewModel
+
+<section class="card shadow-sm border-0 mb-4" aria-labelledby="dispatchDetailsTitle">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
+        <div class="mr-2">
+            <h2 class="h6 mb-1" id="dispatchDetailsTitle">Dispatch and e-Way Bill details</h2>
+            <p class="small text-muted mb-0">Enter the issued e-Way Bill details when applicable.</p>
+        </div>
+        <span class="badge badge-light border mb-2">Optional when not applicable</span>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="BuyersOrderNo" class="form-label">Buyer's order no.</label>
+                <input asp-for="BuyersOrderNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="BuyersOrderDate" class="form-label">Order date</label>
+                <input asp-for="BuyersOrderDate" type="date" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="DeliveryNoteNo" class="form-label">Delivery note no.</label>
+                <input asp-for="DeliveryNoteNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="DeliveryNoteDate" class="form-label">Delivery note date</label>
+                <input asp-for="DeliveryNoteDate" type="date" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="DispatchDocNo" class="form-label">Dispatch document no.</label>
+                <input asp-for="DispatchDocNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="DispatchedThrough" class="form-label">Dispatched through</label>
+                <input asp-for="DispatchedThrough" class="form-control" placeholder="Transporter / carrier" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="LrRrNo" class="form-label">LR / RR no.</label>
+                <input asp-for="LrRrNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="LrRrDate" class="form-label">LR / RR date</label>
+                <input asp-for="LrRrDate" type="date" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="Destination" class="form-label">Destination</label>
+                <input asp-for="Destination" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="MotorVehicleNo" class="form-label">Motor vehicle no.</label>
+                <input asp-for="MotorVehicleNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="FromPlace" class="form-label">Dispatch from place</label>
+                <input asp-for="FromPlace" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayVehicleNo" class="form-label">e-Way vehicle no.</label>
+                <input asp-for="EwayVehicleNo" class="form-control" />
+            </div>
+        </div>
+
+        <hr class="my-4" />
+        <h3 class="h6 mb-3">e-Way Bill</h3>
+        <div class="row">
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayBillNo" class="form-label">e-Way Bill no.</label>
+                <input asp-for="EwayBillNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayDocNo" class="form-label">e-Way document no.</label>
+                <input asp-for="EwayDocNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayModeCode" class="form-label">Transport mode</label>
+                <select asp-for="EwayModeCode" class="form-control">
+                    <option value="">Select mode</option>
+                    <option value="1">Road</option>
+                    <option value="2">Rail</option>
+                    <option value="3">Air</option>
+                    <option value="4">Ship</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="ApproxDistanceKm" class="form-label">Approx. distance (KM)</label>
+                <input asp-for="ApproxDistanceKm" type="number" min="0" max="100000" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayGeneratedAt" class="form-label">Generated date and time</label>
+                <input asp-for="EwayGeneratedAt" type="datetime-local" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayValidUpto" class="form-label">Valid until</label>
+                <input asp-for="EwayValidUpto" type="datetime-local" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="EwayGeneratedByGstin" class="form-label">Generated by GSTIN</label>
+                <input asp-for="EwayGeneratedByGstin" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="SupplyType" class="form-label">Supply type</label>
+                <select asp-for="SupplyType" class="form-control">
+                    <option value="">Select supply type</option>
+                    <option value="Outward-Supply">Outward supply</option>
+                    <option value="Inward-Supply">Inward supply</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="TransactionType" class="form-label">Transaction type</label>
+                <select asp-for="TransactionType" class="form-control">
+                    <option value="Regular">Regular</option>
+                    <option value="Bill To - Ship To">Bill To - Ship To</option>
+                    <option value="Bill From - Dispatch">Bill From - Dispatch</option>
+                    <option value="Combination">Combination</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="TransporterId" class="form-label">Transporter GSTIN / ID</label>
+                <input asp-for="TransporterId" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="TransporterName" class="form-label">Transporter name</label>
+                <input asp-for="TransporterName" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="TransporterDocNo" class="form-label">Transport document no.</label>
+                <input asp-for="TransporterDocNo" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="TransporterDocDate" class="form-label">Transport document date</label>
+                <input asp-for="TransporterDocDate" type="date" class="form-control" />
+            </div>
+            <div class="col-12 mb-3">
+                <label asp-for="DispatchFromAddress" class="form-label">Dispatch-from address</label>
+                <textarea asp-for="DispatchFromAddress" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="ShipToName" class="form-label">Ship-to / consignee name</label>
+                <input asp-for="ShipToName" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="ShipToGstin" class="form-label">Ship-to GSTIN</label>
+                <input asp-for="ShipToGstin" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="ShipToPan" class="form-label">Ship-to PAN / IT no.</label>
+                <input asp-for="ShipToPan" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="ShipToState" class="form-label">Ship-to state / code</label>
+                <input asp-for="ShipToState" class="form-control" />
+            </div>
+            <div class="col-12 mb-3">
+                <label asp-for="ShipToAddress" class="form-label">Ship-to address</label>
+                <textarea asp-for="ShipToAddress" class="form-control" rows="2" id="Dispatch_ShipToAddress"></textarea>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="DispatchRemarks" class="form-label">Dispatch remarks</label>
+                <textarea asp-for="DispatchRemarks" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="BillDetailsText" class="form-label">Goods / consignment note</label>
+                <input asp-for="BillDetailsText" class="form-control" />
+            </div>
+            <div class="col-12 col-md-6 mb-3">
+                <label asp-for="CewbNo" class="form-label">Consolidated e-Way Bill no.</label>
+                <input asp-for="CewbNo" class="form-control" />
+            </div>
+        </div>
+    </div>
+</section>

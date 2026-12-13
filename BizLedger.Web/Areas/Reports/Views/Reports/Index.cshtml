@@ -1,0 +1,354 @@
+@model ReportViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    var needsLedger = Model.ReportType == "ledger";
+    var needsItem = Model.ReportType == "stock-register";
+    var needsBankAccount = Model.ReportType == "bank-book";
+    var needsHsnDirection = Model.ReportType == "hsn";
+    var needsFyStart = Model.ReportType == "balance-sheet";
+    var asOnDate = Model.ReportType is "receivable-aging" or "stock-summary";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var exportValues = new
+    {
+        reportType = Model.ReportType,
+        from = Model.From.ToString("yyyy-MM-dd"),
+        to = Model.To.ToString("yyyy-MM-dd"),
+        financialYearStart = Model.FinancialYearStart.ToString("yyyy-MM-dd"),
+        ledgerId = Model.LedgerId,
+        itemId = Model.ItemId,
+        bankAccountId = Model.BankAccountId,
+        hsnDirection = Model.HsnDirection,
+        bCode = Model.BCode,
+        run = true
+    };
+    var reportPeriod = Model.ReportType == "receivable-aging"
+        ? $"As on {Model.To:yyyy-MM-dd}"
+        : $"{Model.From:yyyy-MM-dd} to {Model.To:yyyy-MM-dd}";
+    var reportColumnNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Date"] = "Date",
+        ["Particulars"] = "Particulars",
+        ["VoucherType"] = "Voucher Type",
+        ["VoucherNo"] = "Voucher No.",
+        ["Debit"] = "Amount (Debit)",
+        ["Credit"] = "Amount (Credit)",
+        ["SrVoucherId"] = "Voucher ID",
+        ["SrVoucherNo"] = "Voucher No.",
+        ["SrVoucherDate"] = "Date",
+        ["SrCustomerId"] = "Customer ID",
+        ["SrCustomerName"] = "Customer",
+        ["SrTaxableAmount"] = "Taxable",
+        ["SrCgstAmount"] = "CGST",
+        ["SrSgstAmount"] = "SGST",
+        ["SrIgstAmount"] = "IGST",
+        ["SrRoundOffAmount"] = "Round off",
+        ["SrTransactionAmount"] = "Total",
+        ["SrStatus"] = "Status",
+        ["SdDate"] = "Date",
+        ["SdBillCount"] = "Bills",
+        ["SdTaxableAmount"] = "Taxable",
+        ["SdTaxAmount"] = "Tax",
+        ["SdRoundOffAmount"] = "Round off",
+        ["SdTotalAmount"] = "Total",
+        ["PlSection"] = "Section",
+        ["PlGroup"] = "Group",
+        ["PlLedger"] = "Ledger",
+        ["PlAmount"] = "Amount",
+        ["CbVoucherType"] = "Voucher Type",
+        ["CbDr"] = "Receipt",
+        ["CbCr"] = "Payment",
+        ["CbBalance"] = "Running Balance",
+        ["CbNegative"] = "Negative",
+        ["BbVoucherType"] = "Voucher Type",
+        ["BbDr"] = "Deposit",
+        ["BbCr"] = "Withdrawal",
+        ["BbBalance"] = "Running Balance",
+        ["BbReconciled"] = "Reconciled",
+        ["IsItemId"] = "Item ID",
+        ["IsItem"] = "Item",
+        ["IsUnit"] = "Primary Unit",
+        ["IsClosingQty"] = "Closing Quantity",
+        ["IsReorderLevel"] = "Reorder Level",
+        ["IsBelowReorder"] = "Below Reorder Level",
+        ["IsValuation"] = "Valuation"
+    };
+    var amountTotalColumn = -1;
+    var amountTotal = 0m;
+    if (Model.Page.Result is not null &&
+        (Model.ReportType == "sale-register" || Model.ReportType == "sales-daily"))
+    {
+        for (var index = 0; index < Model.Page.Result.Columns.Count; index++)
+        {
+            var name = Model.Page.Result.Columns[index];
+            var normalizedName = name.Replace("_", "").ToLowerInvariant();
+            if (normalizedName.EndsWith("transactionamount", StringComparison.Ordinal) ||
+                normalizedName.EndsWith("totalamount", StringComparison.Ordinal))
+            {
+                amountTotalColumn = index;
+                break;
+            }
+        }
+
+        if (amountTotalColumn >= 0)
+        {
+            amountTotal = Model.Page.Result.Rows
+                .Where(row => row[amountTotalColumn] is not null)
+                .Sum(row => System.Convert.ToDecimal(
+                    row[amountTotalColumn], System.Globalization.CultureInfo.InvariantCulture));
+        }
+    }
+}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h2 mb-1">@Model.Title</h1>
+        <p class="text-muted mb-0">Filter and export accounting, inventory and operational reports.</p>
+    </div>
+</div>
+
+<form asp-area="Reports" asp-controller="Reports" asp-action="Index" method="get" class="card mb-4 report-filter-bar">
+    <div class="card-body">
+        <input type="hidden" name="Run" value="true" />
+        <div class="form-row align-items-end">
+            @if (ViewBag.BranchContext is BizLayer.AppModel.BranchContextInfo branchContext)
+            {
+                <div class="col-lg-3 col-md-6">@await Html.PartialAsync("_BranchSelector", branchContext)</div>
+            }
+            <div class="form-group col-lg-3 col-md-6">
+                <label asp-for="ReportType">Report</label>
+                <select asp-for="ReportType" class="form-control" id="reportType">
+                    @foreach (var report in ReportViewModel.ReportNames)
+                    {
+                        <option value="@report.Key">@report.Value</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-lg-2 col-md-3 report-from">
+                <label asp-for="From">From</label>
+                <input asp-for="From" type="date" class="form-control" />
+            </div>
+            <div class="form-group col-lg-2 col-md-3 report-period">
+                <label asp-for="To" id="toLabel">To</label>
+                <input asp-for="To" type="date" class="form-control" />
+            </div>
+            <div class="form-group col-lg-3 col-md-6 report-ledger @(needsLedger ? "" : "d-none")">
+                <label asp-for="LedgerId">Ledger</label>
+                <select asp-for="LedgerId" class="form-control">
+                    <option value="">Select ledger</option>
+                    @foreach (var ledger in Model.Page.Ledgers)
+                    {
+                        <option value="@ledger.Id">@ledger.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-lg-3 col-md-6 report-item @(needsItem ? "" : "d-none")">
+                <label asp-for="ItemId">Item</label>
+                <select asp-for="ItemId" class="form-control">
+                    <option value="">Select item</option>
+                    @foreach (var item in Model.Page.Items)
+                    {
+                        <option value="@item.Id">@item.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group col-lg-2 col-md-4 report-bank @(needsBankAccount ? "" : "d-none")">
+                <label asp-for="BankAccountId">Bank account</label>
+                <select asp-for="BankAccountId" class="form-control">
+                    <option value="">Select bank</option>
+                    @foreach (var bank in Model.Page.BankAccounts)
+                    {
+                        <option value="@bank.Id">@bank.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="BankAccountId" class="text-danger"></span>
+            </div>
+            <div class="form-group col-lg-2 col-md-4 report-direction @(needsHsnDirection ? "" : "d-none")">
+                <label asp-for="HsnDirection">Direction</label>
+                <select asp-for="HsnDirection" class="form-control">
+                    <option value="SALE">Sales</option>
+                    <option value="PURCHASE">Purchases</option>
+                </select>
+            </div>
+            <div class="form-group col-lg-2 col-md-4 report-fy-start @(needsFyStart ? "" : "d-none")">
+                <label asp-for="FinancialYearStart">Financial year start</label>
+                <input asp-for="FinancialYearStart" type="date" class="form-control" />
+            </div>
+            <div class="form-group col-lg-2 col-md-4">
+                <button type="submit" class="btn btn-primary w-100">Run report</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Error))
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+
+@if (Model.Page.Result is not null)
+{
+    <section class="card report-print-area">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <h2 class="h5 mb-0">
+                    @if (Model.ReportType == "profit-loss")
+                    {
+                        <term>Profit &amp; Loss</term>
+                    }
+                    else
+                    {
+                        @Model.Title
+                    }
+                </h2>
+                <small class="text-muted">
+                    @if (Model.ReportType == "receivable-aging")
+                    {
+                        <span>As on @Model.To.ToString("yyyy-MM-dd")</span>
+                    }
+                    else
+                    {
+                        <span>@Model.From.ToString("yyyy-MM-dd") to @Model.To.ToString("yyyy-MM-dd")</span>
+                    }
+                </small>
+            </div>
+            <div class="d-flex align-items-center report-actions">
+                <span class="badge badge-light">@Model.Page.Result.Rows.Count rows</span>
+                @if (permissions?.CanExport == true)
+                {
+                    <a class="btn btn-sm btn-outline-dark ml-2" data-erp-download
+                       href="@Url.Action("ExportPdf", "Reports", exportValues)">Export PDF</a>
+                    <a class="btn btn-sm btn-dark ml-2" data-erp-download
+                       href="@Url.Action("ExportExcel", "Reports", exportValues)">Export Excel</a>
+                }
+            </div>
+        </div>
+        @if (amountTotalColumn >= 0)
+        {
+            <div class="report-summary-box d-flex flex-wrap justify-content-between align-items-center">
+                <div>
+                    <span class="report-summary-label">Records</span>
+                    <strong>@Model.Page.Result.Rows.Count</strong>
+                </div>
+                <div>
+                    <span class="report-summary-label">Total sales</span>
+                    <strong>₹@amountTotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN"))</strong>
+                </div>
+            </div>
+        }
+        @if (Model.Page.Result.Rows.Count == 0)
+        {
+            <div class="card-body text-center text-muted">No records were found for the selected filters.</div>
+        }
+        else
+        {
+            <div class="table-responsive report-table-wrapper">
+                <table id="reportTable" class="table table-bordered table-striped w-100 mb-0 report-table">
+                    <thead>
+                        <tr class="report-print-header-row">
+                            <th colspan="@Model.Page.Result.Columns.Count">
+                                <div class="report-print-header-content">
+                                    <div>
+                                        <strong>@Model.CompanyName</strong>
+                                        <div>@Model.Title</div>
+                                        <small>@reportPeriod</small>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(Model.CompanyQrPath))
+                                    {
+                                        <img src="@Model.CompanyQrPath" alt="Company QR code" />
+                                    }
+                                </div>
+                            </th>
+                        </tr>
+                        <tr>
+                        @foreach (var column in Model.Page.Result.Columns)
+                        {
+                            var columnLabel = reportColumnNames.TryGetValue(column, out var displayName)
+                                ? displayName
+                                : column;
+                            <th class="text-nowrap">@columnLabel</th>
+                        }
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @foreach (var row in Model.Page.Result.Rows)
+                    {
+                        var isTotalRow = row.Any(cell =>
+                            System.Convert.ToString(cell, System.Globalization.CultureInfo.CurrentCulture)?
+                                .Contains("total", StringComparison.OrdinalIgnoreCase) == true);
+                        var negativeCash = Model.ReportType == "cash-book"
+                            && Model.Page.Result.Columns.Contains("CbNegative")
+                            && row[Model.Page.Result.Columns.ToList().FindIndex(column =>
+                                string.Equals(column, "CbNegative", StringComparison.OrdinalIgnoreCase))] is true;
+                        <tr class="@((isTotalRow ? "report-total-row " : "") + (negativeCash ? "table-danger" : ""))">
+                        @for (var cellIndex = 0; cellIndex < row.Count; cellIndex++)
+                        {
+                            var cell = row[cellIndex];
+                            var column = Model.Page.Result.Columns[cellIndex];
+                            if (Model.ReportType == "profit-loss" && column == "PlLedger"
+                                && cell is string ledgerName)
+                            {
+                                var ledger = Model.Page.Ledgers.FirstOrDefault(x =>
+                                    string.Equals(x.Name, ledgerName, StringComparison.OrdinalIgnoreCase));
+                                if (ledger is not null)
+                                {
+                                    <td class="@(cell is decimal or int or long ? "text-right" : "")">
+                                        <a asp-area="Reports" asp-controller="Reports" asp-action="Index"
+                                           asp-route-ReportType="ledger"
+                                           asp-route-LedgerId="@ledger.Id"
+                                           asp-route-From="@Model.From"
+                                           asp-route-To="@Model.To"
+                                           asp-route-BCode="@Model.BCode"
+                                           asp-route-Run="true">@ledgerName</a>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td class="@(cell is decimal or int or long ? "text-right" : "")">@ReportDisplay.Format(cell)</td>
+                                }
+                            }
+                            else
+                            {
+                                <td class="@(cell is decimal or int or long ? "text-right" : "")">@ReportDisplay.Format(cell)</td>
+                            }
+                        }
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@section Scripts {
+<script>
+(() => {
+    const reportSelect = document.getElementById("reportType");
+    const toggle = (selector, show) => document.querySelectorAll(selector).forEach(el => {
+        el.classList.toggle("d-none", !show);
+        const control = el.querySelector("select, input");
+        if (control) control.disabled = !show;
+    });
+    const updateFilters = () => {
+        const report = reportSelect.value;
+        toggle(".report-from", report !== "receivable-aging" && report !== "stock-summary");
+        document.getElementById("toLabel").textContent =
+            report === "receivable-aging" || report === "stock-summary" ? "As on" : "To";
+        toggle(".report-ledger", report === "ledger");
+        toggle(".report-item", report === "stock-register");
+        toggle(".report-bank", report === "bank-book");
+        toggle(".report-direction", report === "hsn");
+        toggle(".report-fy-start", report === "balance-sheet");
+    };
+    reportSelect.addEventListener("change", updateFilters);
+    updateFilters();
+    const table = document.getElementById("reportTable");
+    if (table && typeof window.erpDataTable === "function") {
+        window.erpDataTable("#reportTable", {
+            serverSide: false,
+            pageLength: 25,
+            order: []
+        });
+    }
+})();
+</script>
+}

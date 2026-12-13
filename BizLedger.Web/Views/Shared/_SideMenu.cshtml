@@ -1,0 +1,126 @@
+@model IReadOnlyList<MenuNode>
+@using Microsoft.AspNetCore.WebUtilities
+@{
+    var menuStateKey = $"erp.sidebar.openMenu:{User.FindFirst("companyId")?.Value ?? "0"}:{User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "0"}";
+    var displayName = User.Identity?.Name ?? "User";
+    var initials = string.Concat(displayName
+        .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .Take(2)
+        .Select(part => char.ToUpperInvariant(part[0])));
+
+    string IconFor(string name)
+    {
+        var value = name.ToLowerInvariant();
+        if (value.StartsWith("advanced")) return "bi-layers";
+        if (value.Contains("admin") || value.Contains("master")) return "bi-gear-wide-connected";
+        if (value.Contains("item") || value.Contains("inventory")) return "bi-boxes";
+        if (value.Contains("partner")) return "bi-people";
+        if (value.Contains("distributor") || value.Contains("customer")) return "bi-truck";
+        if (value.Contains("vendor")) return "bi-shop";
+        if (value.Contains("stock")) return "bi-database";
+        if (value.Contains("purchase")) return "bi-cart3";
+        if (value.Contains("sale")) return "bi-arrow-right";
+        if (value.Contains("account") || value.Contains("voucher")) return "bi-receipt-cutoff";
+        if (value.Contains("report")) return "bi-journal-bookmark";
+        if (value.Contains("hrm") || value.Contains("employee")) return "bi-people-fill";
+        if (value.Contains("car management") || value.StartsWith("car ") || value == "car" ||
+            value.Contains("fleet") || value.Contains("vehicle")) return "bi-car-front-fill";
+        if (value.Contains("loan")) return "bi-bank2";
+        if (value.Contains("audit")) return "bi-clipboard-check";
+        return "bi-folder2";
+    }
+
+    bool IsActive(MenuNode menu)
+    {
+        if (string.IsNullOrWhiteSpace(menu.Endpoint))
+        {
+            return false;
+        }
+
+        var endpoint = new Uri(new Uri("https://tally.local"), menu.Endpoint);
+        var currentPath = (Context.Request.Path.Value ?? "/").TrimEnd('/');
+        var endpointPath = endpoint.AbsolutePath.TrimEnd('/');
+        var requiredQuery = QueryHelpers.ParseQuery(endpoint.Query);
+        if (!requiredQuery.All(required =>
+                Context.Request.Query.TryGetValue(required.Key, out var currentValues)
+                && required.Value.All(expected =>
+                    currentValues.Any(current =>
+                        string.Equals(current, expected, StringComparison.OrdinalIgnoreCase)))))
+        {
+            return false;
+        }
+
+        if (string.Equals(currentPath, endpointPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var actionSeparator = endpointPath.LastIndexOf('/');
+        var controllerPath = actionSeparator > 0 ? endpointPath[..actionSeparator] : endpointPath;
+        return currentPath.StartsWith(controllerPath + "/", StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+<aside class="erp-sidebar" id="erpSidebar" aria-label="Sidebar navigation"
+       data-menu-state-key="@menuStateKey">
+    <div class="erp-sidebar-profile prof" aria-label="Signed-in user">
+        <div class="erp-sidebar-avatar av" aria-hidden="true">@initials</div>
+        <div class="erp-sidebar-user">
+            <strong>@displayName</strong>
+            <span>@(User.FindFirst("role")?.Value ?? "User")</span>
+        </div>
+    </div>
+    <div class="erp-sidebar-search srch">
+        <input id="erpMenuSearch" class="form-control" type="search" placeholder="Search menu..."
+               aria-label="Search navigation menu" />
+    </div>
+    <nav aria-label="Main navigation">
+        <ul class="erp-nav">
+            @foreach (var menu in Model)
+            {
+                if (menu.Children.Count == 0)
+                {
+                    var isActive = IsActive(menu);
+                    <li class="erp-nav-group">
+                        <a class="erp-nav-head erp-nav-direct @(isActive ? "active" : "")"
+                           href="@menu.Endpoint" title="@menu.Name"
+                           aria-current="@(isActive ? "page" : null)">
+                            <i class="bi @IconFor(menu.Name)" aria-hidden="true"></i>
+                            <span class="erp-nav-label">@menu.Name</span>
+                        </a>
+                    </li>
+                    continue;
+                }
+
+                var hasActiveChild = menu.Children.Any(IsActive);
+                var groupClass = hasActiveChild ? "erp-nav-group active" : "erp-nav-group";
+                <li class="@groupClass">
+                    <button class="erp-nav-head" type="button" id="menu-toggle-@menu.MenuId"
+                            aria-expanded="false" aria-controls="menu-@menu.MenuId"
+                            data-menu-id="@menu.MenuId"
+                            data-toggle="collapse" data-target="#menu-@menu.MenuId"
+                            title="@menu.Name">
+                        <i class="bi @IconFor(menu.Name)" aria-hidden="true"></i>
+                        <span class="erp-nav-label">@menu.Name</span>
+                        <i class="bi bi-chevron-down nav-caret" aria-hidden="true"></i>
+                    </button>
+                    <ul class="erp-nav-sub collapse" id="menu-@menu.MenuId"
+                        aria-labelledby="menu-toggle-@menu.MenuId" data-menu-id="@menu.MenuId">
+                        @foreach (var child in menu.Children)
+                        {
+                            var isActive = IsActive(child);
+                            var linkClass = isActive ? "erp-nav-sub-link active" : "erp-nav-sub-link";
+                            <li>
+                                <a class="@linkClass" href="@child.Endpoint" title="@child.DisplayName"
+                                   aria-current="@(isActive ? "page" : null)">
+                                    <i class="bi @(isActive ? "bi-play-circle" : "bi-play-fill") erp-nav-sub-icon" aria-hidden="true"></i>
+                                    <span>@child.DisplayName</span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </li>
+            }
+        </ul>
+    </nav>
+</aside>

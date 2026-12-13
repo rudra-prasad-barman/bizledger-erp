@@ -1,0 +1,140 @@
+@inject BizLayer.Interfaces.ICompanySetupService CompanySetupService
+@inject BizLayer.Interfaces.IFinancialYearService FinancialYearService
+@inject BizLayer.Interfaces.IAdminService AdminService
+@inject BizLayer.Interfaces.IUserAdminService UserAdminService
+@{
+    var companyName = User.FindFirst("company")?.Value ?? "BizLedger ERP";
+    var companyLogoUrl = User.FindFirst("logo")?.Value ?? "/img/default-logo.png";
+    var displayName = User.Identity?.Name ?? User.FindFirst("userName")?.Value ?? "User";
+    var activeFinancialYear = "Not set";
+    var branchName = "Not assigned";
+    var showSimpleMeanings = true;
+    if (int.TryParse(User.FindFirst("companyId")?.Value, out var companyId))
+    {
+        var companyProfile = await CompanySetupService.GetCompanyProfileAsync(companyId);
+        if (!string.IsNullOrWhiteSpace(companyProfile?.CompanyName))
+        {
+            companyName = companyProfile.CompanyName;
+        }
+        showSimpleMeanings = companyProfile?.ShowSimpleMeanings ?? true;
+
+        if (int.TryParse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var userId))
+        {
+            var financialYears = await FinancialYearService.GetAsync(companyId);
+            activeFinancialYear = financialYears.FirstOrDefault(year => year.IsCurrent)?.Label ?? "Not set";
+
+            var user = await UserAdminService.GetAsync(companyId, userId);
+            if (user?.BranchId is int branchId)
+            {
+                var branches = await AdminService.BranchesAsync(companyId);
+                branchName = branches.FirstOrDefault(branch => branch.Id == branchId)?.Name ?? "Not assigned";
+            }
+        }
+    }
+    var pageTitle = ViewData["Title"]?.ToString() ?? "Dashboard";
+    var modelStateErrors = ViewData.ModelState
+        .Where(entry => entry.Value?.Errors.Count > 0)
+        .ToDictionary(
+            entry => entry.Key,
+            entry => entry.Value!.Errors.Select(error =>
+                string.IsNullOrWhiteSpace(error.ErrorMessage) ? "Invalid value." : error.ErrorMessage).ToArray());
+
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle - @companyName</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap4.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="erp-shell @(showSimpleMeanings ? "" : "show-meanings-off")">
+    <div class="erp-loading-overlay" id="erpLoadingOverlay" role="status" aria-live="polite" aria-hidden="true" hidden>
+        <span class="erp-loading-spinner" aria-hidden="true"></span>
+        <span class="erp-loading-label">Loading, please wait</span>
+    </div>
+    <header class="erp-topbar">
+        <button class="erp-menu-toggle btn" type="button" data-sidebar-toggle
+                aria-label="Toggle navigation" aria-controls="erpSidebar" aria-expanded="true" id="tg">
+            <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <img class="erp-topbar-logo" src="@companyLogoUrl" alt="" />
+        <strong class="erp-topbar-company" title="@companyName">@companyName</strong>
+        <div class="erp-topbar-context" aria-label="Signed-in user context">
+            <span class="erp-topbar-user-name">@displayName</span>
+            <span>FY: @activeFinancialYear</span>
+            <span>Branch: @branchName</span>
+        </div>
+        <nav class="erp-topbar-links" aria-label="Primary">
+            <a class="erp-quick-toggle" href="#" id="erpQuickToggle" title="Quick Actions"
+               aria-label="Open quick actions" aria-expanded="false">
+                <i class="bi bi-lightning-charge" aria-hidden="true"></i>
+            </a>
+            <a href="/Home/Index">
+                <i class="bi bi-speedometer2" aria-hidden="true"></i><span>Dashboard</span>
+            </a>
+            <a asp-area="Master" asp-controller="Branding" asp-action="Index" title="Branding">
+                <i class="bi bi-palette" aria-hidden="true"></i>
+            </a>
+            <a asp-area="" asp-controller="Account" asp-action="Logout" title="Log out">
+                <i class="bi bi-box-arrow-right" aria-hidden="true"></i><span>Log Out</span>
+            </a>
+        </nav>
+    </header>
+    <div class="erp-quick-panel" id="erpQuickPanel" aria-label="Quick actions" hidden>
+        <strong>Quick Actions</strong>
+        @await Component.InvokeAsync("QuickActions", new { containerClass = "erp-quick-grid" })
+    </div>
+    <button class="erp-sidebar-backdrop" type="button" data-sidebar-close
+            aria-label="Close navigation" tabindex="-1"></button>
+    @await Component.InvokeAsync("SideMenu")
+
+    <main class="erp-content" id="erpContent" role="main">
+        <script id="erpModelStateErrors" type="application/json">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(modelStateErrors))</script>
+        <div id="erpModelStateSummary" class="alert alert-danger" role="alert" hidden></div>
+        @if (IsSectionDefined("PageActions"))
+        {
+            <div class="erp-page-actions">
+                @await RenderSectionAsync("PageActions", required: false)
+            </div>
+        }
+        <div class="erp-content-body">
+            @RenderBody()
+        </div>
+    </main>
+    <div class="modal fade" id="erpConfirmModal" data-backdrop="static" tabindex="-1" role="dialog"
+         aria-labelledby="erpConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="erpConfirmTitle">Please confirm</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body" id="erpConfirmMessage"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="erpConfirmAccept">Continue</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap4.min.js"></script>
+    <script src="~/js/app.loading.js" asp-append-version="true"></script>
+    <script src="~/js/app.ajax.js" asp-append-version="true"></script>
+    <script src="~/js/app.datatable.js" asp-append-version="true"></script>
+    <script src="~/js/app.forms.js" asp-append-version="true"></script>
+    <script src="~/js/app.layout.js" asp-append-version="true"></script>
+    <script src="~/scripts/common/erp.tallyform.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,58 @@
+@model CodeSequencePageViewModel
+@{
+    ViewData["Title"] = "Voucher Numbering";
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+
+    string EntityLabel(string entityCode) => entityCode switch
+    {
+        "PTR" => "Partner Code",
+        "DST" => "Distributor Code",
+        "VND" => "Vendor Code",
+        "EMP" => "F.O./Employee Code",
+        "STK" => "Stock Entry Code",
+        "SALE" => "Sale Voucher No.",
+        "PURCHASE" => "Purchase Voucher No.",
+        _ => entityCode
+    };
+
+}
+
+<div class="mb-4">
+    <h1 class="h4 mb-1">Voucher Numbering</h1>
+    <p class="text-muted mb-0">Configure active module codes and sale/purchase voucher numbering. Voucher numbers are generated from these settings. Sequence values cannot be moved backwards.</p>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="alert alert-info" role="status">No entity code sequences are configured for this company.</div>
+}
+
+@foreach (var item in Model.Items)
+{
+    <section class="card shadow-sm border-0 mb-3">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">@EntityLabel(item.SequenceCode)</h2>
+            <span class="badge badge-light">Financial year @item.FinancialYear</span>
+        </div>
+        <div class="card-body">
+            <form action="/Admin/CodeSequence/Save" method="post" data-erp-ajax data-refresh-on-success
+                  data-sequence-form data-voucher-sequence="@item.IsVoucher" data-financial-year="@item.FinancialYear">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="@item.Id" />
+                <div class="form-row">
+                    <div class="form-group col-md-6 col-lg">
+                        <label for="type-@item.Id">Voucher Type</label>
+                        <input class="form-control" id="type-@item.Id" value="@EntityLabel(item.SequenceCode)" readonly />
+                    </div>
+                    <div class="form-group col-md-6 col-lg"><label for="prefix-@item.Id">Prefix</label><input class="form-control" id="prefix-@item.Id" name="Prefix" value="@item.Prefix" maxlength="20" /></div>
+                    <div class="form-group col-md-6 col-lg"><label for="start-@item.Id">Next Number</label><input class="form-control" id="start-@item.Id" name="StartFrom" type="number" min="@item.NextNumber" max="2147483647" value="@item.NextNumber" required /></div>
+                    <div class="form-group col-md-6 col-lg"><label for="digits-@item.Id">Width (digits)</label><input class="form-control" id="digits-@item.Id" name="PadLength" type="number" min="1" max="10" value="@item.PadLength" required /></div>
+                </div>
+                @if (permissions?.CanUpdate == true)
+                {
+                    <button class="btn btn-primary" type="submit">Save sequence</button>
+                }
+            </form>
+        </div>
+    </section>
+}

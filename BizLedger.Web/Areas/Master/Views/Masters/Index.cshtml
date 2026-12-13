@@ -1,0 +1,220 @@
+@using DBLayer.Entities
+@using BizLayer.ViewModel.Tally
+@using BizLedger.Web.Models.Tally
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    var activeSection = (string)ViewBag.ActiveSection;
+    string TabClass(string section) => activeSection == section ? "nav-link active" : "nav-link";
+    string PaneClass(string section) => activeSection == section
+        ? "tab-pane fade show active"
+        : "tab-pane fade";
+    ViewData["Title"] = ViewBag.PageTitle;
+    ViewData["HideLayoutPageHeader"] = true;
+    var permissions = ViewData["MenuPermission"] as BizLayer.AppModel.MenuPermissionInfo;
+    var canAdd = permissions?.CanAdd == true;
+    var groups = (IReadOnlyList<IdNameRecord>)ViewBag.Groups;
+    var ledgers = (IReadOnlyList<IdNameRecord>)ViewBag.Ledgers;
+    var ledgerData = (IReadOnlyList<LedgerRecord>)ViewBag.LedgersData;
+}
+
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center">
+        <h1 class="h5 mb-0" id="masterPageTitle">@ViewBag.PageTitle</h1>
+    @if (canAdd)
+    {
+        <button class="btn btn-primary" type="button" id="masterNewButton">
+            <i class="bi bi-plus-lg mr-1" aria-hidden="true"></i>New
+        </button>
+    }
+    </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="@TabClass("ledger")" id="ledger-tab" data-toggle="tab" data-target="#ledgers"
+                data-page-title="Ledger Master" type="button" role="tab" aria-controls="ledgers" aria-selected="@(activeSection == "ledger" ? "true" : "false")">Ledgers</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="@TabClass("cost")" id="cost-tab" data-toggle="tab" data-target="#cost"
+                data-page-title="Cost Centre Master" type="button" role="tab" aria-controls="cost" aria-selected="@(activeSection == "cost" ? "true" : "false")">Cost centres</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="@TabClass("tax")" id="tax-tab" data-toggle="tab" data-target="#tax"
+                data-page-title="Tax Rate Master" type="button" role="tab" aria-controls="tax" aria-selected="@(activeSection == "tax" ? "true" : "false")">Tax rates</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="@TabClass("payment")" id="payment-tab" data-toggle="tab" data-target="#payment"
+                data-page-title="Payment Mode Master" type="button" role="tab" aria-controls="payment" aria-selected="@(activeSection == "payment" ? "true" : "false")">Payment modes</button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="@TabClass("bank")" id="banks-tab" data-toggle="tab" data-target="#banks"
+                data-page-title="Bank Account Master" type="button" role="tab" aria-controls="banks" aria-selected="@(activeSection == "bank" ? "true" : "false")">Banks</button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <section class="@PaneClass("ledger")" id="ledgers" role="tabpanel" aria-labelledby="ledger-tab" tabindex="0">
+        <div class="collapse master-entry-form mb-3" id="ledgerFormPanel">
+            <form action="@Url.Action("Ledger", "Masters")" method="post" data-erp-ajax data-refresh-on-success
+                  class="card shadow-sm border-0 needs-validation" id="ledgerForm" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="card-header bg-white"><h2 class="h6 mb-0">New ledger</h2></div>
+                <div class="card-body">
+                    @{
+                        var yesNo = new[] { new SelectListItem("No","false"), new SelectListItem("Yes","true") };
+                        var drCr = new[] { new SelectListItem("Dr","Dr"), new SelectListItem("Cr","Cr") };
+                        var registration = new[] {
+                            new SelectListItem("Regular","REGULAR"), new SelectListItem("Composition","COMPOSITION"),
+                            new SelectListItem("Unregistered","UNREGISTERED"), new SelectListItem("Consumer","CONSUMER")
+                        };
+                        var ledgerMap = new TallyFieldMapRenderModel
+                        {
+                            Fields = LedgerCreationFieldMap.Fields.Take(20).ToArray(),
+                            IdPrefix = "ledgerCreation",
+                            ValuesByOrder = new Dictionary<int,object?> { [4]="false",[6]="India",[17]=0m,[18]="Dr" },
+                            InputNamesByOrder = new Dictionary<int,string> {
+                                [1]="name",[2]="alias",[3]="groupId",[4]="maintainBillByBill",[5]="mailingAddress",
+                                [6]="country",[7]="stateName",[8]="pincode",[9]="panNo",[10]="registrationType",
+                                [11]="gstinUin",[12]="bankAccountHolder",[13]="bankAccountNo",[14]="bankIfsc",
+                                [15]="bankName",[16]="bankBranch",[17]="opening",[18]="openingType",[19]="phoneNo",[20]="email"
+                            },
+                            OptionsByOrder = new Dictionary<int,IEnumerable<SelectListItem>> {
+                                [3]=groups.Select(group=>new SelectListItem(group.Name,group.Id.ToString())).ToArray(),
+                                [4]=yesNo,[10]=registration,[18]=drCr,[6]=new[]{new SelectListItem("India","India")}
+                            }
+                        };
+                    }
+                    <partial name="_TallyFieldMap" model="ledgerMap" />
+                    <input type="hidden" name="isActive" value="true" />
+                </div>
+                <div class="position-sticky bottom-0 bg-white border-top p-3 d-flex justify-content-end">
+                    <button class="btn btn-outline-secondary mr-2" type="button" data-cancel-form>Cancel</button>
+                    <button class="btn btn-primary" type="submit">Save ledger</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white"><h2 class="h6 mb-0">Ledger list</h2></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table id="ledgerTable" class="table table-hover table-sm align-middle mb-0">
+                        <thead>
+                            <tr><th scope="col">Ledger</th><th scope="col">Account group</th><th scope="col" class="text-right">Opening balance</th><th scope="col">Status</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var ledger in ledgerData)
+                            {
+                                <tr>
+                                    <td>@ledger.Name</td>
+                                    <td>@ledger.GroupName</td>
+                                    <td class="text-right">@ledger.Opening.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-IN")) @ledger.OpeningType</td>
+                                    <td><span class="badge @(ledger.IsActive ? "badge-success" : "badge-secondary")">@(ledger.IsActive ? "Active" : "Inactive")</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="@PaneClass("cost")" id="cost" role="tabpanel" aria-labelledby="cost-tab" tabindex="0">
+        <div class="collapse master-entry-form" id="costFormPanel">
+            <form action="@Url.Action("CostCenter", "Masters")" method="post" data-erp-ajax
+                  class="card shadow-sm border-0 needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="card-body">
+                    <div class="row ">
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="costName">Cost centre name <span class="text-danger">*</span></label><input class="form-control" id="costName" name="name" required /><div class="invalid-feedback">Enter a cost centre name.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="costParent">Parent</label><select class="form-control" id="costParent" name="parentId"><option value="">None</option>@foreach (var item in (IReadOnlyList<CostCenterRecord>)ViewBag.CostCenters){<option value="@item.Id">@item.Name</option>}</select></div>
+                        <div class="col-md-6 col-lg-4 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" id="costActive" type="checkbox" name="isActive" value="true" checked /><input type="hidden" name="isActive" value="false" /><label class="form-check-label" for="costActive">Active</label></div></div>
+                    </div>
+                </div>
+                <div class="position-sticky bottom-0 bg-white border-top p-3 d-flex justify-content-end"><button class="btn btn-outline-secondary mr-2" type="button" data-cancel-form>Cancel</button><button class="btn btn-primary" type="submit">Save cost centre</button></div>
+            </form>
+        </div>
+    </section>
+
+    <section class="@PaneClass("tax")" id="tax" role="tabpanel" aria-labelledby="tax-tab" tabindex="0">
+        <div class="collapse master-entry-form mb-3" id="taxFormPanel">
+            <form action="@Url.Action("TaxRate", "Masters")" method="post" data-erp-ajax
+                  class="card shadow-sm border-0 needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="card-body">
+                    <div class="row ">
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="taxLabel">Tax label <span class="text-danger">*</span></label><input class="form-control" id="taxLabel" name="label" maxlength="60" required /><div class="invalid-feedback">Enter a tax label.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="taxGst">GST % <span class="text-danger">*</span></label><input class="form-control text-right" id="taxGst" type="number" step="0.01" min="0" max="100" name="gst" required /><div class="invalid-feedback">Enter a valid GST rate.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="taxCgst">CGST %</label><input class="form-control text-right" id="taxCgst" type="number" step="0.01" min="0" name="cgst" value="0" /></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="taxSgst">SGST %</label><input class="form-control text-right" id="taxSgst" type="number" step="0.01" min="0" name="sgst" value="0" /></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="taxIgst">IGST %</label><input class="form-control text-right" id="taxIgst" type="number" step="0.01" min="0" name="igst" value="0" /></div>
+                    </div>
+                </div>
+                <div class="position-sticky bottom-0 bg-white border-top p-3 d-flex justify-content-end"><button class="btn btn-outline-secondary mr-2" type="button" data-cancel-form>Cancel</button><button class="btn btn-primary" type="submit">Save tax rate</button></div>
+            </form>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="card-body table-responsive">
+                <table id="taxTable" class="table table-hover table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">Label</th><th scope="col">GST</th><th scope="col">CGST</th><th scope="col">SGST</th><th scope="col">IGST</th></tr></thead>
+                    <tbody>@foreach (var item in (IReadOnlyList<TaxRateRecord>)ViewBag.TaxRates){<tr><td>@item.Label</td><td>@item.Gst.ToString("N2")%</td><td>@item.Cgst.ToString("N2")%</td><td>@item.Sgst.ToString("N2")%</td><td>@item.Igst.ToString("N2")%</td></tr>}</tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <section class="@PaneClass("payment")" id="payment" role="tabpanel" aria-labelledby="payment-tab" tabindex="0">
+        <div class="collapse master-entry-form" id="paymentFormPanel">
+            <form action="@Url.Action("PaymentMode", "Masters")" method="post" data-erp-ajax
+                  class="card shadow-sm border-0 needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="card-body">
+                    <div class="row ">
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="paymentName">Mode name <span class="text-danger">*</span></label><input class="form-control" id="paymentName" name="name" required /><div class="invalid-feedback">Enter a mode name.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="paymentType">Mode type <span class="text-danger">*</span></label><select class="form-control" id="paymentType" name="modeType" required><option value="">Select a type</option><option value="CASH">Cash</option><option value="BANK">Bank transfer</option><option value="UPI">UPI</option><option value="CHEQUE">Cheque</option><option value="CREDIT">Credit / Udhar</option></select><div class="invalid-feedback">Select a mode type.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="paymentLedger">Linked ledger <span class="text-danger">*</span></label><select class="form-control" id="paymentLedger" name="ledgerId" required><option value="">Select a ledger</option>@foreach (var item in ledgers){<option value="@item.Id">@item.Name</option>}</select><div class="invalid-feedback">Select a linked ledger.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="paymentOrder">Display order</label><input class="form-control" id="paymentOrder" type="number" name="displayOrder" value="0" /></div>
+                    </div>
+                </div>
+                <div class="position-sticky bottom-0 bg-white border-top p-3 d-flex justify-content-end"><button class="btn btn-outline-secondary mr-2" type="button" data-cancel-form>Cancel</button><button class="btn btn-primary" type="submit">Save payment mode</button></div>
+            </form>
+        </div>
+    </section>
+
+    <section class="@PaneClass("bank")" id="banks" role="tabpanel" aria-labelledby="banks-tab" tabindex="0">
+        <div class="collapse master-entry-form" id="bankFormPanel">
+            <form action="@Url.Action("Bank", "Masters")" method="post" data-erp-ajax
+                  class="card shadow-sm border-0 needs-validation" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="card-body">
+                    <div class="row ">
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankName">Bank Name <span class="text-danger">*</span></label><input class="form-control" id="bankName" name="bankName" required /><div class="invalid-feedback">Enter a bank name.</div></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankBranch">Branch Name</label><input class="form-control" id="bankBranch" name="branchName" /></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankAccount">A/c No.</label><input class="form-control" id="bankAccount" name="accountNo" /></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankIfsc">IFSC Code</label><input class="form-control text-uppercase" id="bankIfsc" name="ifscCode" maxlength="11" /></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankUpi">UPI</label><input class="form-control" id="bankUpi" name="upiId" /></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankType">Account type</label><select class="form-control" id="bankType" name="bankAccountType"><option>Current</option><option>Savings</option><option>CC A/c</option><option>OD A/c</option><option>Other</option></select></div>
+                        <div class="col-md-6 col-lg-4"><label class="form-label" for="bankLedger">Linked ledger <span class="text-danger">*</span></label><select class="form-control" id="bankLedger" name="linkedLedgerId" required><option value="">Select a ledger</option>@foreach (var item in ledgers){<option value="@item.Id">@item.Name</option>}</select><div class="invalid-feedback">Select a linked ledger.</div></div>
+                        <div class="col-md-6 col-lg-4 d-flex align-items-end">
+                            <div class="form-check mb-2 mr-4"><input class="form-check-input" id="bankDefault" type="checkbox" name="isDefault" value="true" /><input type="hidden" name="isDefault" value="false" /><label class="form-check-label" for="bankDefault">Default</label></div>
+                            <div class="form-check mb-2"><input class="form-check-input" id="bankActive" type="checkbox" name="isActive" value="true" checked /><input type="hidden" name="isActive" value="false" /><label class="form-check-label" for="bankActive">Active</label></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="position-sticky bottom-0 bg-white border-top p-3 d-flex justify-content-end"><button class="btn btn-outline-secondary mr-2" type="button" data-cancel-form>Cancel</button><button class="btn btn-primary" type="submit">Save bank</button></div>
+            </form>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="card-body table-responsive">
+                <table id="bankTable" class="table table-hover table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">Bank</th><th scope="col">Account</th><th scope="col">IFSC</th><th scope="col">Linked ledger</th><th scope="col">Default</th></tr></thead>
+                    <tbody>@foreach (var item in (IReadOnlyList<BankRecord>)ViewBag.Banks){<tr><td>@item.BankName</td><td>@item.AccountNo</td><td>@item.Ifsc</td><td>@item.LedgerName</td><td>@(item.IsDefault ? "Yes" : "No")</td></tr>}</tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/master.index.js" asp-append-version="true"></script>
+}
