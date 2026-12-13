@@ -1,12 +1,12 @@
 // Built-in content, used only if /Portfolio/Content cannot be reached.
 // The real content is edited in BizLedger: Admin > Portfolio (defaults in BizLayer/AppModel/PortfolioContentDefaults.cs).
-// "Sunrise Travels & Agro" is a fictional demo business. No phone or WhatsApp number is published by default:
+// "Test Company" is a fictional demo business. No phone or WhatsApp number is published by default:
 // visitors send a message instead, which the owner reads in Admin > Portfolio > Messages.
 (function () {
   var car = "/site/public/images/vehicles/";
   var feed = "/site/public/images/feed/";
   window.SiteData = {
-    business: { name: "Sunrise Travels & Agro", address: "14, Station Road, Market Area", logoZoom: 1.2 },
+    business: { name: "Test Company", address: "14, Station Road, Market Area", logoZoom: 1.2 },
     hero: {
       title: "Reliable rides. Healthy ponds.",
       introText: "Family trips, station pickups or goods to move? Pick a vehicle and send us the place and date. We will call you back with availability and price.",

@@ -22,9 +22,9 @@ public static class PortfolioContentDefaults
 
     public static PortfolioBusinessInfo CreateBusiness() => new()
     {
-        Name = "Sunrise Travels & Agro",
+        Name = "Test Company",
         Domain = string.Empty,
-        OwnerName = "Sunrise Travels & Agro",
+        OwnerName = "Test Company",
         PhoneDisplay = string.Empty,
         WhatsappNumber = string.Empty,
         Address = "14, Station Road, Market Area",

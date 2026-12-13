@@ -78,7 +78,7 @@
   }
   function fillTexts() {
     var B = D.business, H = D.hero, S = D.sections;
-    var values = { name: clean(B.name) || "Sunrise Travels & Agro", year: String(new Date().getFullYear()),
+    var values = { name: clean(B.name) || "Test Company", year: String(new Date().getFullYear()),
       heroText: H.introText, bookButton: H.bookButtonText, fleetText: S.fleetDescription, feedText: S.feedDescription,
       contactTitle: S.contactTitle, contactText: S.contactDescription, footerText: S.footerDescription, address: clean(B.address) };
     $$("[data-bind]").forEach(function (el) { var v = values[el.getAttribute("data-bind")]; if (clean(v)) el.textContent = v; });
