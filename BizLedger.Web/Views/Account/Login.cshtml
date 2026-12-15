@@ -11,6 +11,33 @@
     ViewData["LoginBackgroundUrl"] = selectedCompany?.LoginBackgroundUrl ?? "/img/default-login-bg.png";
     ViewData["LoginBackgroundOpacity"] = selectedCompany?.LoginBackgroundOpacity
         .ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "0.15";
+
+    // Public demo: a fixed title and link-preview tags (LinkedIn, WhatsApp, X) instead of the sample company name.
+    var isDemo = Configuration.GetValue<bool>("Demo:Enabled");
+    var publicUrl = (Configuration["Demo:PublicUrl"] ?? "https://bizledger.rukutech.in").TrimEnd('/');
+    const string shareTitle = "BizLedger ERP - Live Demo";
+    const string shareText = "Try a working ERP for small businesses: GST billing, accounts, stock, fleet and payroll. Built with ASP.NET Core 8 and PostgreSQL.";
+    if (isDemo) { ViewData["FullTitle"] = shareTitle; }
+}
+@section Head {
+    @if (isDemo)
+    {
+        <meta name="description" content="@shareText" />
+        <link rel="canonical" href="@publicUrl/" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="BizLedger ERP" />
+        <meta property="og:title" content="@shareTitle" />
+        <meta property="og:description" content="@shareText" />
+        <meta property="og:url" content="@publicUrl/" />
+        <meta property="og:image" content="@publicUrl/img/og-bizledger.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="BizLedger ERP dashboard with sales, purchases and profit for the period" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="@shareTitle" />
+        <meta name="twitter:description" content="@shareText" />
+        <meta name="twitter:image" content="@publicUrl/img/og-bizledger.png" />
+    }
 }
 
 <h1 class="login-title">Sign in</h1>
